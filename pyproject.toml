@@ -35,9 +35,9 @@ dependencies = [
 
 [project.optional-dependencies]
 bench = ["nvidia-ml-py", "jiwer"]
-# GPU Whisper needs cuDNN 9. setup.sh installs it with --no-deps, because its cuBLAS
-# dependency (~450 MB) duplicates the CUDA 12.x toolkit's cuBLAS already on the system.
-gpu-stt = ["nvidia-cudnn-cu12>=9,<10"]
+# CUDA 12 runtime, cuBLAS and cuDNN for llama.cpp and GPU Whisper, independent of the
+# system's CUDA (tars/cuda.py). setup.sh installs them with --no-deps.
+gpu = ["nvidia-cudnn-cu12>=9,<10", "nvidia-cuda-runtime-cu12==12.8.90", "nvidia-cublas-cu12==12.8.4.1"]
 dev = [
     "pytest==8.3.4",
     "black==25.1.0",
