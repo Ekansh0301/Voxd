@@ -1,0 +1,28 @@
+# Apps TARS can open by name, and how. Add yours in ~/.config/tars/apps.yaml (or `tars apps add`);
+# your file is layered over this one.
+#
+# access: full (open + read + act) | read (open + read its window) | open_only | blocked
+# launch: the command as a list; {data} is the folder of TARS's own helper files
+# aliases: what you call it out loud; handles: file types it opens; disabled: true hides an app
+
+apps:
+  vscode:
+    aliases: [vs code, vscode, code, visual studio code, editor]
+    purpose: Coding. Open folders and files (at a line), review and fix code.
+    launch: [code]
+    access: full
+  firefox:
+    aliases: [firefox, browser, web browser]
+    purpose: Web browsing; TARS works in it when started from the "Firefox (TARS)" launcher.
+    launch: ['{data}/firefox-tars.sh']
+    access: full
+  software-updater:
+    aliases: [software updater, updater, update manager, updates]
+    purpose: Ubuntu updates. Only open it; installing updates is yours.
+    launch: [update-manager]
+    access: open_only
+  settings-sound:
+    aliases: [sound settings, volume settings, audio settings]
+    purpose: Open GNOME sound settings (volume itself is controlled directly).
+    launch: [gnome-control-center, sound]
+    access: open_only

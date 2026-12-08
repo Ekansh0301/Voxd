@@ -1,0 +1,67 @@
+# Websites TARS knows by name, and how much it may do on each. These are the defaults; add your
+# own (and block the ones TARS must never touch) in ~/.config/tars/sites.yaml, or with
+# `tars sites add` / `tars sites block`. Your file is layered over this one: write only the sites
+# you add, or the fields you change.
+#
+# access:
+#   full      read the page and act (click, type, fill); send/submit/post still need your OK
+#   navigate  open, read, click links and menus; never types into fields or submits
+#   open_only open or focus the site, nothing else
+#   blocked   never open, read, screenshot or act on it; tabs on it are skipped in snapshots
+#
+# Rules match on host (and an optional path prefix). The most specific rule wins. Spoken aliases
+# feed the fast-path router. Sites that aren't listed get `default_access`.
+
+sites:
+  github:
+    url: https://github.com/
+    match: [github.com]
+    aliases: [github, git hub]
+    category: dev
+    purpose: Repos, issues, pull requests, CI status.
+    access: full
+    shortcuts: {notifications: 'https://github.com/notifications', repo: 'https://github.com/{q}', search: 'https://github.com/search?q={q}&type=repositories',
+      pulls: 'https://github.com/pulls', issues: 'https://github.com/issues'}
+    notes: Pushing, merging, commenting or creating anything is Tier 3.
+  youtube:
+    url: https://www.youtube.com/
+    match: [youtube.com, youtu.be]
+    aliases: [youtube, you tube, yt]
+    category: media
+    purpose: Search and play videos and music.
+    access: full
+    shortcuts: {search: 'https://www.youtube.com/results?search_query={q}', play: 'https://www.youtube.com/results?search_query={q}',
+      subscriptions: 'https://www.youtube.com/feed/subscriptions', history: 'https://www.youtube.com/feed/history'}
+  chatgpt:
+    url: https://chatgpt.com/
+    match: [chatgpt.com, chat.openai.com]
+    aliases: [chatgpt, chat gpt, gpt]
+    category: ai
+    purpose: AI chat. Also a web-AI escalation route when no API is configured.
+    access: full
+    web_ai: true
+  gemini:
+    url: https://gemini.google.com/app
+    match: [gemini.google.com]
+    aliases: [gemini]
+    category: ai
+    purpose: AI chat. Web-AI escalation route.
+    access: full
+    web_ai: true
+  aistudio:
+    url: https://aistudio.google.com/prompts/new_chat
+    match: [aistudio.google.com]
+    aliases: [ai studio, google ai studio]
+    category: ai
+    purpose: Gemini playground. Also where a free Gemini API key comes from.
+    access: full
+    web_ai: true
+  claude:
+    url: https://claude.ai/new
+    match: [claude.ai]
+    aliases: [claude]
+    category: ai
+    purpose: AI chat. Web-AI escalation route.
+    access: full
+    web_ai: true
+default_access: navigate

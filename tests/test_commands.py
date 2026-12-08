@@ -35,11 +35,11 @@ def test_words_to_number(w, n):
 def test_apply_updates_and_persists(tmp_path):
     cfg = {"personality": {"humor": 60}}
     user = tmp_path / "tars.yaml"
-    user.write_text("user_name: Ekansh\n")
+    user.write_text("user_name: Sam\n")
     assert apply(cfg, "humor", 40, user) == "Humor setting 40 percent."
     assert cfg["personality"]["humor"] == 40
     saved = yaml.safe_load(user.read_text())
-    assert saved == {"user_name": "Ekansh", "personality": {"humor": 40}}
+    assert saved == {"user_name": "Sam", "personality": {"humor": 40}}
 
 
 @pytest.mark.parametrize(

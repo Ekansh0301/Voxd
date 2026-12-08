@@ -3,12 +3,11 @@
 import asyncio
 import subprocess
 import time
-from pathlib import Path
 
-from tars import BIN_DIR
+from tars import BIN_DIR, CONFIG_DIR, TARS_HOME
 from tars.llm.client import is_up, stream_chat
 
-SWAP_CONFIG = Path.home() / ".config" / "tars" / "llama-swap.yaml"
+SWAP_CONFIG = CONFIG_DIR / "llama-swap.yaml"
 
 
 async def warm_up(endpoint: str, model: str):
@@ -35,7 +34,7 @@ async def ensure_llm(endpoint: str) -> subprocess.Popen | None:
     if not SWAP_CONFIG.exists():
         raise SystemExit("No LLM server: run `bash scripts/gen_llama_swap.sh` first.")
     listen = endpoint.split("//")[1].split("/")[0]
-    log_file = open(Path.home() / ".local" / "share" / "tars" / "llama-swap.log", "w")
+    log_file = open(TARS_HOME / "llama-swap.log", "w")
     proc = subprocess.Popen(
         [str(BIN_DIR / "llama-swap"), "--config", str(SWAP_CONFIG), "--listen", listen],
         stdout=log_file, stderr=subprocess.STDOUT,

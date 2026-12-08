@@ -4,5 +4,5 @@
   "ctx": 8192,
   "kv": "f16",
   "at": "2026-09-30 10:01",
-  "error": "llama-server exited with 1 (see /home/ekansh-the-great/Downloads/flash-copilot/bench/results/server-qwen3-4b-2507-q4km.log)"
+  "error": "llama-server exited with 1 (see <repo>/bench/results/server-qwen3-4b-2507-q4km.log)"
 }

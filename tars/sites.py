@@ -1,5 +1,5 @@
 """
-Site registry and access policy (config/sites.yaml).
+Site registry and access policy (tars/data/sites.yaml plus your ~/.config/tars/sites.yaml).
 
 Every browser action goes through `SiteRegistry.check(url, action)` so that,
 for example, college sites are never opened or read and typing-practice sites
@@ -13,9 +13,8 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
 
-import yaml  # type: ignore[import-untyped]
-
-CONFIG = Path(__file__).resolve().parent.parent / "config" / "sites.yaml"
+from tars.config import layered, merge, read_yaml
+from tars.paths import DATA
 
 LEVELS = {"blocked": 0, "open_only": 1, "navigate": 2, "full": 3}
 # Minimum access level each browser action needs.
@@ -75,8 +74,13 @@ def _host_path(url: str) -> tuple[str, str]:
 
 
 class SiteRegistry:
-    def __init__(self, path: Path = CONFIG):
-        data = yaml.safe_load(path.read_text())
+    def __init__(self, path: Path | None = None):
+        """The shipped defaults plus your sites.yaml (or the file `path`, for tests)."""
+        data = (
+            merge(read_yaml(DATA / "sites.yaml"), read_yaml(path))
+            if path
+            else layered("sites.yaml")
+        )
         self.default_access: str = data.get("default_access", "navigate")
         self.sites: dict[str, Site] = {}
         for key, d in data["sites"].items():

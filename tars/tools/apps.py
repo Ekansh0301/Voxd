@@ -13,16 +13,15 @@ from datetime import datetime
 from pathlib import Path
 
 import httpx
-import yaml  # type: ignore[import-untyped]
 
 from tars.agent.policy import check_read, classify_command, resolve
 from tars.agent.tools import Context, Denied, Registry, Tier, obj
+from tars.config import layered, merge, read_yaml
+from tars.paths import DATA
 from tars.perception.atspi import Atspi, Node
 from tars.timeparse import parse_when
 from tars.tools.files import missing
 
-REPO = Path(__file__).resolve().parent.parent.parent
-CONFIG = REPO / "config" / "apps.yaml"
 SP_API = "http://127.0.0.1:3876"
 
 
@@ -38,14 +37,20 @@ class App:
         default_factory=dict
     )  # audacious: playlist -> spoken names
     notes: str = ""
+    disabled: bool = False
 
 
 class AppRegistry:
-    def __init__(self, path: Path = CONFIG):
-        data = yaml.safe_load(path.read_text())["apps"]
+    def __init__(self, path: Path | None = None):
+        """The shipped apps plus yours (~/.config/tars/apps.yaml, or `path` for tests).
+        `{data}` in a launch command is the folder of TARS's own helper files."""
+        merged = (
+            merge(read_yaml(DATA / "apps.yaml"), read_yaml(path)) if path else layered("apps.yaml")
+        )
         self.apps = {
-            k: App(key=k, **{**v, "launch": [a.replace("{repo}", str(REPO)) for a in v["launch"]]})
-            for k, v in data.items()
+            k: App(key=k, **{**v, "launch": [a.replace("{data}", str(DATA)) for a in v["launch"]]})
+            for k, v in (merged.get("apps") or {}).items()
+            if not v.get("disabled")
         }
 
     def resolve(self, name: str) -> App | None:

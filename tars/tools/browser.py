@@ -23,6 +23,7 @@ from pathlib import Path
 
 from tars.agent.tools import Context, Denied, Registry, Tier, obj
 from tars.mcp.client import MCPServer
+from tars.paths import DATA
 from tars.perception.atspi import RISKY_WORDS
 
 INTERACTIVE = {"input", "textarea", "select", "button", "a", "link", "checkbox", "radio",
@@ -68,7 +69,7 @@ _get_server: Callable[[], MCPServer | None] = _no_server
 
 
 MARIONETTE = ("127.0.0.1", 2828)
-LAUNCHER = Path(__file__).resolve().parent.parent.parent / "scripts" / "firefox-tars.sh"
+LAUNCHER = DATA / "firefox-tars.sh"
 
 
 def _firefox_listening() -> bool:

@@ -10,7 +10,7 @@ def reg():
 
 @pytest.mark.parametrize(
     "url",
-    ["https://courses.iiit.ac.in/my/", "http://ims.iiit.ac.in/", "portals.iiit.ac.in/x"],
+    ["https://courses.example.edu/my/", "http://ims.example.edu/", "portals.example.edu/x"],
 )
 @pytest.mark.parametrize("action", ["open", "read", "click", "type"])
 def test_college_sites_are_blocked_for_everything(reg, url, action):

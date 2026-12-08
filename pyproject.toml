@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=65.0", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,12 +8,12 @@ version = "0.3.0"  # = the roadmap phase reached
 description = "TARS: a local, hands-free desktop agent for Ubuntu that runs on a 4 GB GPU"
 readme = "README.md"
 requires-python = ">=3.11"
-license = {text = "MIT"}
-authors = [{name = "Ekansh Goyal"}]
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{name = "TARS contributors"}]
 keywords = ["voice-assistant", "local-ai", "desktop-agent", "llama.cpp", "mcp", "live2d"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3.11",
 ]
@@ -51,6 +51,9 @@ Repository = "https://github.com/Ekansh0301/Voxd"
 
 [tool.setuptools.packages.find]
 include = ["tars*"]
+
+[tool.setuptools.package-data]
+tars = ["data/*", "ui/icon.svg", "ui/live2d/*.ts", "ui/live2d/*.html", "ui/live2d/*.mts", "ui/live2d/package.json"]
 
 [tool.black]
 line-length = 100

@@ -18,15 +18,14 @@ import asyncio
 import json
 import logging
 import re
-from pathlib import Path
 
 from tars.agent.tools import Context, Registry, Tier
-from tars.config import USER
 from tars.mcp.client import MCPServer
+from tars.paths import CONFIG_DIR, DATA
 
 log = logging.getLogger("tars.mcp")
-DEFAULT = Path(__file__).resolve().parent.parent.parent / "config" / "mcp.json"
-USER_MCP = USER.parent / "mcp.json"
+DEFAULT = DATA / "mcp.json"
+USER_MCP = CONFIG_DIR / "mcp.json"
 
 
 def tier_for(tool: dict, override: str | None = None) -> Tier:

@@ -1,7 +1,6 @@
-"""TARS — local, hands-free desktop agent (v2). See docs/PLAN.md."""
+"""TARS: a local, hands-free desktop agent for Ubuntu."""
 
-from pathlib import Path
+from tars.paths import BIN_DIR, CONFIG_DIR, MODELS_DIR, TARS_HOME
 
-TARS_HOME = Path.home() / ".local" / "share" / "tars"
-MODELS_DIR = TARS_HOME / "models"
-BIN_DIR = TARS_HOME / "opt" / "bin"
+__version__ = "0.3.0"
+__all__ = ["BIN_DIR", "CONFIG_DIR", "MODELS_DIR", "TARS_HOME", "__version__"]

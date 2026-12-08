@@ -57,7 +57,7 @@ def test_nothing_spoken_until_a_break_arrives():
         ("**Bold** and `code`", "Bold and code"),
         ("See https://www.github.com/x/y now", "See github.com now"),
         ("- first\n- second", "first second"),
-        ("Saved to /home/ekansh/notes.txt", "Saved to home folder notes.txt"),
+        ("Saved to /home/user/notes.txt", "Saved to home folder notes.txt"),
         ("```py\nprint(1)\n``` done", "code block done"),
     ],
 )

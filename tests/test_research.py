@@ -14,4 +14,4 @@ def test_duckduckgo_redirect_unwrapped():
 
 def test_blocked_sites_not_read():
     with pytest.raises(Denied):
-        asyncio.run(research.read_page(Context(desktop=False), "https://courses.iiit.ac.in/my"))
+        asyncio.run(research.read_page(Context(desktop=False), "https://courses.example.edu/my"))
