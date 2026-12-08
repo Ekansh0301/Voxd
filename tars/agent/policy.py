@@ -39,7 +39,8 @@ PY_MODULES_READ_ONLY = {
 # Read-only only with these first arguments (or flags).
 SUBCOMMANDS = {
     "git": {"status", "log", "diff", "show", "branch", "remote", "rev-parse", "describe", "tag", "blame", "--version", "version"},
-    "systemctl": {"status", "is-active", "is-enabled", "list-units", "list-timers", "--user"},
+    "systemctl": {"status", "is-active", "is-enabled", "is-failed", "list-units", "list-timers",
+                  "list-unit-files", "show", "cat"},
     "pip": {"list", "show", "freeze", "--version"},
     "pip3": {"list", "show", "freeze", "--version"},
     "apt": {"list", "show", "search", "policy"},
@@ -48,8 +49,54 @@ SUBCOMMANDS = {
     "python3": {"--version", "-V"},
     "python": {"--version", "-V"},
     "node": {"--version", "-v"},
-    "ip": {"addr", "a", "link", "route", "r", "-br", "-c"},
+    "ip": {"addr", "a", "link", "route", "r"},
 }  # fmt: skip
+# Flags that may come before the subcommand (`systemctl --user stop x` is `stop`, not `--user`).
+GLOBAL_FLAGS = {
+    "systemctl": {"--user", "--system", "--no-pager", "--no-legend", "--full", "-l", "--all", "-a"},
+    "git": {"--no-pager", "-P"},
+    "ip": {"-br", "-brief", "-c", "-color", "-4", "-6", "-s", "-d", "-j"},
+}
+# `git branch x`, `git tag v1`, `git remote add` change the repo; these flags or arguments are
+# what make them listings only.
+GIT_LISTING_FLAGS = {
+    "-a",
+    "-r",
+    "-v",
+    "-vv",
+    "--list",
+    "-l",
+    "--show-current",
+    "--contains",
+    "--merged",
+    "--no-merged",
+    "--points-at",
+    "--sort",
+    "-n",
+    "--format",
+}
+GIT_MUTATING_FLAGS = {
+    "-d",
+    "-D",
+    "--delete",
+    "-m",
+    "-M",
+    "--move",
+    "-c",
+    "-C",
+    "--copy",
+    "-f",
+    "--force",
+    "-u",
+    "--set-upstream-to",
+    "--unset-upstream",
+    "-s",
+    "-S",
+    "--edit-description",
+    "--sign",
+    "--annotate",
+}
+IP_SHOW_VERBS = {"show", "list", "ls", "sh", "get"}
 FORBIDDEN_FLAGS = {"find": {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint"}}
 NEVER = {"sudo", "su", "doas", "pkexec", "mkfs", "fdisk", "parted", "wipefs", "shred", "chroot"}
 NEVER_PATTERNS = [
@@ -123,10 +170,52 @@ def classify_command(cmd: str, home: Path) -> tuple[Tier, str]:
     # Pipelines of read-only commands stay read-only; anything else needs approval.
     if SHELL_CONTROL.search(cmd):
         return Tier.T2, "uses shell control operators or redirection"
-    for part in (shlex.split(p) for p in cmd.split("|")):
+    for part in _pipeline(cmd):
         if not part or not _read_only(part):
             return Tier.T2, f"{part[0] if part else 'empty'} may change things"
     return Tier.T0, "read-only"
+
+
+def _pipeline(cmd: str) -> list[list[str]]:
+    """argv of each stage of `a | b | c`; a `|` inside quotes ("a|b") is not a pipe."""
+    lexer = shlex.shlex(cmd, posix=True, punctuation_chars="|")
+    lexer.whitespace_split = True
+    stages: list[list[str]] = [[]]
+    for tok in lexer:
+        if tok == "|":
+            stages.append([])
+        else:
+            stages[-1].append(tok)
+    return stages
+
+
+def _verb(prog: str, argv: list[str]) -> str | None:
+    """The subcommand of `prog`: its first argument that isn't a global flag."""
+    skip = GLOBAL_FLAGS.get(prog, set())
+    return next((a for a in argv[1:] if a not in skip), None)
+
+
+def _repo_or_net_change(prog: str, argv: list[str]) -> bool:
+    """git branch/tag/remote and `ip` are read-only only as plain listings."""
+    if prog not in ("git", "ip"):
+        return False
+    verb = _verb(prog, argv)
+    rest = argv[argv.index(verb) + 1 :] if verb in argv else []
+    if prog == "ip":
+        words = [a for a in rest if not a.startswith("-")]
+        return bool(words) and words[0] not in IP_SHOW_VERBS
+    if any(a.startswith("--output") for a in rest):
+        return True  # git log --output=file writes a file
+    if verb in ("branch", "tag"):
+        if any(a in GIT_MUTATING_FLAGS or a.startswith("--set-upstream") for a in rest):
+            return True
+        listing = any(
+            a in GIT_LISTING_FLAGS or a.startswith(("--list", "--contains")) for a in rest
+        )
+        return any(not a.startswith("-") for a in rest) and not listing
+    if verb == "remote":
+        return bool(rest) and rest[0] not in ("-v", "--verbose", "show", "get-url")
+    return False
 
 
 def _read_only(argv: list[str]) -> bool:
@@ -138,8 +227,12 @@ def _read_only(argv: list[str]) -> bool:
         if module in ("ruff", "black"):  # read-only only with check/diff flags
             return _read_only([module, *argv[3:]])
         return module in PY_MODULES_READ_ONLY
-    if prog in SUBCOMMANDS and (len(argv) < 2 or argv[1] not in SUBCOMMANDS[prog]):
+    if prog == "env" and len(argv) > 1:
+        return False  # `env touch x` runs another program: judge that program, not env
+    if prog in SUBCOMMANDS and _verb(prog, argv) not in SUBCOMMANDS[prog]:
         return False  # e.g. `git push`, `pip install`, bare `python3` (runs code)
+    if _repo_or_net_change(prog, argv):
+        return False
     fixes = {"--fix", "--unsafe-fixes", "--fix-only", "-w", "--write"}
     if prog == "ruff":
         sub = argv[1] if len(argv) > 1 else ""

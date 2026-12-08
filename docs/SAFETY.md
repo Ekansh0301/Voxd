@@ -51,6 +51,8 @@ Shell commands are classified in code with `shlex`, not by the model. Read-only
 commands run in a **bubblewrap** sandbox with the filesystem read-only and no
 network. Anything else asks first, then runs in the sandbox with only your home
 folder writable. Desktop apps can't be started from it (TARS uses its own launcher).
+A command counts as read-only only in its listing forms: `git branch -D x`, `systemctl --user stop x`,
+`ip addr add` or `env touch x` all ask first, and a flag in front of the subcommand never hides it.
 
 ## Text from outside is data
 

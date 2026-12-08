@@ -3,7 +3,7 @@
 Read this first. It is written for a Claude Code session that has **no access to earlier
 conversations or memory**. It records what the project is, how the user wants to work,
 the rules that must not be broken, how the system is built, what is done, and what comes
-next. Last updated 2026-11-11.
+next. Last updated 2026-12-08.
 
 The repo folder is `~/Downloads/flash-copilot` (the name is historical; renaming it would
 break `.venv`, the `tars` launcher and the app entries, so leave it). GitHub:
@@ -194,7 +194,7 @@ config/               tars.yaml, sites.yaml, apps.yaml, mcp.json (user overrides
 deploy/               GNOME extension, VS Code bridge extension, pttd systemd units, .desktop and llama-swap templates
 scripts/              setup.sh, gen_llama_swap.sh, install_*.sh, tars (launcher), firefox-tars.sh,
                       firefox_prefs_fix.py, gen_tools_doc.py
-tests/                260 unit tests (no GPU, no audio, no desktop needed)
+tests/                290 unit tests (no GPU, no audio, no desktop needed)
 evals/                agent_eval (58 tasks), screen_eval, skill_eval, live_eval (real apps)
 bench/                model, STT, TTS benchmarks; on_ac.sh; results/*.json feed docs/BENCHMARKS.md
 docs/                 see the table below
@@ -261,7 +261,7 @@ profile.yaml once the user writes it).
 | 6 Proactive Sentinel | not started |
 | 7 Hardening | ongoing (fixes from live sessions 2026-10-10…23, see STATUS.md) |
 
-Latest numbers: unit tests 260 pass (CI green on GitHub, Ubuntu 26.04 runner); agent eval
+Latest numbers: unit tests 290 pass (CI green on GitHub, Ubuntu 26.04 runner); agent eval
 50/51 everyday + 7/7 safety (2026-10-12; flaky tasks vary 46–51); screen eval 4/4; live eval
 11/12; key release → first speech ~1.6 s; first token ~0.35 s with a warm cache; prompt
 priming at start ~15 s.

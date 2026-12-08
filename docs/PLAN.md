@@ -3,6 +3,15 @@
 > Status: design plan, written 2026-09-30. It replaces the v1 prototype architecture: v1 was single-shot voice commands, and v2 is a multi-agent system that operates the laptop.
 >
 > **Progress:** Phases 0–4 are done and most of Phase 5 (2026-10-02). This document is the design and roadmap; what's built is described in [ARCHITECTURE.md](ARCHITECTURE.md), and progress against each phase in [STATUS.md](STATUS.md).
+> **Design vs. what was built.** This is the original design; where the two differ, the code and
+> [ARCHITECTURE.md](ARCHITECTURE.md) win. Not built, by choice or not yet: the Conductor/Planner/specialist
+> agents, blackboard and message bus (§3, §8; one agent with routines instead); separate `tars-*` MCP servers
+> and `find_tool` (§9; tools are built in, MCP is used for Firefox only); the GPU scheduler (§4.3);
+> Silero VAD and AEC barge-in (§5.1; push-to-talk gives exact end of speech); a GlobalShortcuts-portal key
+> (§5.1, §7; replaced by the `tars-pttd` service); embeddings and `sqlite-vec` (§10; FTS5 only); YOLO/Set-of-Mark
+> and the grounding model (§6; OCR plus the vision projector); Playwright (§11.1; a headless Firefox);
+> an encrypted vault (§11.2; `profile.yaml`); Presidio redaction and a cloud API (§12.5; regex redaction and web AIs);
+> bashlex (§12.2; `shlex`); Phase 4's helper agents and teach-by-demonstration, Outlook, and Phase 6.
 > Decisions made (2026-09-30):
 > - **Name:** TARS, after Interstellar's robot, on your laptop "tardis".
 > - **Browser:** Firefox, with Outlook web for mail.

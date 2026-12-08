@@ -94,3 +94,32 @@ def test_no_permanent_deletes(tmp_path):
         with pytest.raises(Denied, match="trash_path"):
             classify_command(cmd, tmp_path)
     assert classify_command("grep rm notes.txt", tmp_path)[0] == Tier.T0  # a word, not the command
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    ["systemctl --user status pipewire", "systemctl list-units --user", "ip addr", "ip -br addr",
+     "ip -s link show eth0", "git branch -a", "git branch --list 'f*'", "git tag -l 'v*'",
+     "git remote -v", "git remote show origin", "git --no-pager log -3", "printenv HOME",
+     'grep "a|b" notes.txt', "echo 'x|y'"],
+)  # fmt: skip
+def test_listing_forms_stay_read_only(cmd):
+    assert classify_command(cmd, HOME)[0] == Tier.T0
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    ["systemctl --user stop pipewire", "systemctl --user --no-pager restart x",
+     "systemctl --user disable x", "git branch -D x", "git branch newone", "git tag v1",
+     "git tag -d v1", "git remote add o u", "git remote remove o", "git branch -m a b",
+     "ip link set lo down", "ip addr add 1.2.3.4 dev lo", "ip -br route del default",
+     "env touch x", "git log --output=f"],
+)  # fmt: skip
+def test_state_changing_forms_need_approval(cmd):
+    # a global flag (--user) or an option must not make a changing subcommand look read-only
+    assert classify_command(cmd, HOME)[0] == Tier.T2
+
+
+def test_a_pipe_inside_quotes_is_not_a_pipeline():
+    assert classify_command("ps aux | grep 'a|b' | head -3", HOME)[0] == Tier.T0
+    assert classify_command("cat x | tee 'a|b'", HOME)[0] == Tier.T2

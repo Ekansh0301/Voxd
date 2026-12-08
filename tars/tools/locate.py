@@ -101,8 +101,7 @@ async def vision_find(img, target: str) -> Hit | None:
     )
 
 
-async def click_on_screen(ctx: Context, target: str, window: str = "", index: int = 0,
-                          button: str = "left") -> str:  # fmt: skip
+async def click_on_screen(ctx: Context, target: str, window: str = "", index: int = 0) -> str:
     if any(w in target.lower() for w in RISKY_WORDS):
         await ctx.require(Tier.T3, f"click {target!r}")
     ctx.actions.append(f"click on screen {target!r}")
@@ -139,7 +138,7 @@ async def click_on_screen(ctx: Context, target: str, window: str = "", index: in
         if not now.focused:
             raise Denied(f"{win.label!r} isn't in front; not clicking blind")
         async with Keyboard() as kb:
-            await kb.click(now.x + hit.x, now.y + hit.y, button=button)
+            await kb.click(now.x + hit.x, now.y + hit.y)
     except (NoExtension, InputError) as e:
         return f"error: {e}"
     found = f"by its text {hit.text!r}" if hit.how == "text" else "by looking (vision, approximate)"

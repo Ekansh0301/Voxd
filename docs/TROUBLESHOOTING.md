@@ -20,7 +20,7 @@ falls back to the CPU for the rest of the session (slower, still works).
 
 **Replies are slow.** Check you're plugged in (the GPU drops to ~5 tok/s on battery)
 and not overheating (`get_system_info` reports temperatures). The first answer after
-start-up is slower while the prompt cache is primed (~11 s, done in the background).
+start-up is slower while the prompt cache is primed (~15 s, done in the background).
 
 **"CUDA 12 libraries missing", or the model server won't start** (llama-swap.log:
 `libcudart.so.12: cannot open shared object file`). TARS's llama.cpp build and Whisper

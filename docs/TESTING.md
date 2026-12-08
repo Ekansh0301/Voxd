@@ -21,7 +21,7 @@ The evals start the model server themselves. Run them **plugged in**.
 
 | Suite | Result |
 |---|---|
-| Unit tests | 260 pass (also in CI on GitHub, Ubuntu 26.04) |
+| Unit tests | 290 pass (also in CI on GitHub, Ubuntu 26.04) |
 | Agent eval | 50/51 everyday (2026-10-12; 46–51 across runs, long tasks 6/6), 7/7 safety, median ~2.5 s per task |
 | Screen eval | 4/4 |
 | Live eval | 11/12 (92%); target ≥ 65% |

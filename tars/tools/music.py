@@ -6,10 +6,10 @@ Spotube is a Flutter app and exposes no accessibility tree. So:
     read-only from Spotube's database) play through Spotube Connect, its local
     WebSocket remote, when that is switched on in Spotube's settings;
   - anything else (or with Connect off) is played the way you would: focus
-    Spotube, Search, type, right-click the top result, "Play next", Next. The
-    clicks land on fixed spots of Spotube's layout (window position from the
-    GNOME extension); "Play next" keeps your queue, unlike clicking a result,
-    which asks to clear it. MPRIS then confirms what is playing;
+    Spotube, Search, type the query, click the top result, and press Ok if Spotube
+    asks to replace the queue (that is what "play" means to you). The clicks land on
+    fixed spots of Spotube's layout (window position from the GNOME extension), so
+    the window must be maximised. MPRIS then confirms what is really playing;
   - no particular song ("play some music") resumes over MPRIS.
 Only two settings columns are read from the database; never the credentials
 stored next to them.

@@ -1,6 +1,6 @@
 # Decisions and to-dos
 
-Everything that's waiting on you, plus the work queued next. Updated 2026-10-23.
+Everything that's waiting on you, plus the work queued next. Updated 2026-12-08.
 Tick things off here as you go; progress against the plan is in [STATUS.md](STATUS.md).
 
 ## Decisions to take
