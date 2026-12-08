@@ -37,3 +37,13 @@ def test_vs_code_found_by_its_everyday_name():
         assert find(name, [other, code]) is code
         assert _window_matches(name, "code", code.title)
     assert not _window_matches("vs code", "firefox", other.title)
+
+
+def test_terminal_means_whichever_terminal_is_open():
+    kgx = w(6, "Terminal", "org.gnome.Console.desktop", "org.gnome.Console")
+    assert find("terminal", [WINS[0], kgx]).id == 6
+    kgx2 = w(7, "~", "org.gnome.Ptyxis.desktop", "org.gnome.Ptyxis")
+    both = [WINS[4], w(8, "~", "gnome-terminal.desktop", "gnome-terminal-server", focused=True)]
+    assert find("terminal", both).id == 8  # the focused terminal first
+    assert find("terminal", [WINS[0], kgx2]).id == 7
+    assert _window_matches("terminal", "gnome-terminal-server", "~")

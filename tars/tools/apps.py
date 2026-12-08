@@ -1,28 +1,37 @@
 """
-Your apps (config/apps.yaml): open by name or alias with the right launch
-flags, open files in the right app, VS Code at a line, a Ghostty terminal in a
-folder (optionally running a command inside tmux), and Super Productivity
-reminders through its Local REST API.
+Apps, for any Ubuntu desktop: open an app by name or alias with its launch flags, open a file in
+the right app, open a terminal in a folder (your default one), set a reminder, and run the named
+commands you declared for an app. Tools for specific apps (music, tasks, SSH...) are packs in
+tars/packs/ and load only when the app is installed.
+
+Apps come from three layers: tars/data/apps.yaml, the packs that are on, and your own
+~/.config/tars/apps.yaml. An app you add there needs only a launch command:
+
+    apps:
+      notes:
+        launch: [gnome-text-editor]
+        aliases: [notes, text editor]
+        handles: [.md, .txt]
+        commands:                          # optional: things you can ask for by name
+          new-note: {run: [gnome-text-editor, --new-window], ask: false}
+          open-in: {run: [gnome-text-editor, "{text}"]}
 """
 
 import asyncio
 import difflib
+import shlex
+import shutil
 import subprocess
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-import httpx
-
 from tars.agent.policy import check_read, classify_command, resolve
 from tars.agent.tools import Context, Denied, Registry, Tier, obj
-from tars.config import layered, merge, read_yaml
-from tars.paths import DATA
-from tars.perception.atspi import Atspi, Node
+from tars.config import merge, read_yaml
+from tars.paths import CONFIG_DIR, DATA
 from tars.timeparse import parse_when
 from tars.tools.files import missing
-
-SP_API = "http://127.0.0.1:3876"
 
 
 @dataclass
@@ -33,20 +42,22 @@ class App:
     purpose: str = ""
     access: str = "full"
     handles: list[str] = field(default_factory=list)
-    playlists: dict[str, list[str]] = field(
-        default_factory=dict
-    )  # audacious: playlist -> spoken names
+    playlists: dict[str, list[str]] = field(default_factory=dict)  # music apps: playlist -> names
+    commands: dict[str, dict] = field(default_factory=dict)  # named commands you declared
     notes: str = ""
     disabled: bool = False
 
 
 class AppRegistry:
     def __init__(self, path: Path | None = None):
-        """The shipped apps plus yours (~/.config/tars/apps.yaml, or `path` for tests).
+        """Shipped apps, the packs that are on, then yours (`path` replaces yours, for tests).
         `{data}` in a launch command is the folder of TARS's own helper files."""
-        merged = (
-            merge(read_yaml(DATA / "apps.yaml"), read_yaml(path)) if path else layered("apps.yaml")
-        )
+        from tars import packs
+
+        merged = read_yaml(DATA / "apps.yaml")
+        for pack in packs.active():
+            merged = merge(merged, {"apps": pack.apps})
+        merged = merge(merged, read_yaml(path or CONFIG_DIR / "apps.yaml"))
         self.apps = {
             k: App(key=k, **{**v, "launch": [a.replace("{data}", str(DATA)) for a in v["launch"]]})
             for k, v in (merged.get("apps") or {}).items()
@@ -68,12 +79,13 @@ class AppRegistry:
         return "; ".join(f"{a.key}: {a.purpose}" for a in self.apps.values())
 
 
-def _spawn(ctx: Context, argv: list[str], what: str) -> None:
+def _spawn(ctx: Context, argv: list[str], what: str, cwd: Path | None = None) -> None:
     ctx.actions.append(what)
     if ctx.desktop:
         subprocess.Popen(
-            argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True
-        )
+            argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+            cwd=cwd,
+        )  # fmt: skip
 
 
 def launch(ctx: Context, app: App, extra: list[str] | None = None) -> str:
@@ -81,14 +93,6 @@ def launch(ctx: Context, app: App, extra: list[str] | None = None) -> str:
         raise Denied(f"{app.key} is blocked for TARS")
     _spawn(ctx, app.launch + (extra or []), f"launch {app.key} {' '.join(extra or [])}".strip())
     return f"opened {app.key}"
-
-
-async def _sp_up() -> bool:
-    try:
-        async with httpx.AsyncClient(timeout=2) as client:
-            return (await client.get(f"{SP_API}/status")).status_code == 200
-    except httpx.HTTPError:
-        return False
 
 
 def schedule_alarm(at: datetime, title: str) -> bool:
@@ -104,21 +108,45 @@ def schedule_alarm(at: datetime, title: str) -> bool:
     return r.returncode == 0
 
 
-def _walk(n: Node):
-    yield n
-    for c in n.children:
-        yield from _walk(c)
+# ── terminals ───────────────────────────────────────────────────────────────
+# How each terminal is told to run a command (the rest of its argv): the folder is set by cwd.
+TERMINAL_RUN = {
+    "ghostty": ["-e"], "gnome-terminal": ["--"], "kgx": ["-e"], "ptyxis": ["--"],
+    "konsole": ["-e"], "xfce4-terminal": ["-x"], "alacritty": ["-e"], "kitty": [],
+    "wezterm": ["start", "--"], "tilix": ["-e"], "terminator": ["-x"], "xterm": ["-e"],
+    "x-terminal-emulator": ["-e"],
+}  # fmt: skip
+TERMINAL_PREFERENCE = ["ghostty", "ptyxis", "kgx", "gnome-terminal", "konsole", "xfce4-terminal",
+                       "kitty", "alacritty", "wezterm", "tilix", "terminator", "xterm"]  # fmt: skip
 
 
-async def _termius_hosts(a: Atspi) -> dict[str, Node]:
-    """Host cards in Termius's Hosts list: {'ada': <button 'Ada ssh, user'>}."""
-    hosts: dict[str, Node] = {}
-    for app, w in await a.windows():
-        if "termius" in app.lower() and w.name == "Termius":
-            for n in _walk(await a.tree(w, max_nodes=1500, max_depth=40)):
-                if n.role == "button" and " ssh" in n.name:
-                    hosts[n.name.split(" ssh")[0].strip().lower()] = n
-    return hosts
+def default_terminal(preferred: str = "") -> str | None:
+    """The terminal to open: `terminal:` in your tars.yaml, then GNOME's default terminal, then
+    x-terminal-emulator, then the first well-known one that is installed."""
+    from tars.config import load
+
+    chosen = preferred or str(load().get("terminal") or "")
+    if chosen and shutil.which(chosen):
+        return chosen
+    gs = subprocess.run(
+        ["gsettings", "get", "org.gnome.desktop.default-applications.terminal", "exec"],
+        capture_output=True, text=True,
+    ) if shutil.which("gsettings") else None  # fmt: skip
+    if gs and gs.returncode == 0 and (name := gs.stdout.strip().strip("'")) and shutil.which(name):
+        return name
+    return next((t for t in ["x-terminal-emulator", *TERMINAL_PREFERENCE] if shutil.which(t)), None)
+
+
+def terminal_argv(terminal: str, folder: Path, command: str = "") -> list[str]:
+    """argv that opens `terminal` in `folder`, running `command` (in tmux when it is installed, so
+    the output can be read afterwards) and then keeping the shell open."""
+    name = Path(terminal).name
+    argv = [terminal, f"--working-directory={folder}"] if name == "ghostty" else [terminal]
+    if not command:
+        return argv
+    shell = (["tmux", "new-session", "-c", str(folder), f"{command}; exec $SHELL"]
+             if shutil.which("tmux") else ["sh", "-c", f"{command}; exec $SHELL"])  # fmt: skip
+    return argv + TERMINAL_RUN.get(name, ["-e"]) + shell
 
 
 def register(reg: Registry, apps: AppRegistry):
@@ -135,166 +163,75 @@ def register(reg: Registry, apps: AppRegistry):
         _spawn(ctx, ["gio", "open", str(p)], f"open {p}")
         return f"opened {p.name} with its default app"
 
-    def vscode_open(ctx: Context, path: str, line: int | None = None) -> str:
-        p = resolve(path, ctx.home)
-        check_read(p, ctx.home)
-        if not p.exists():
-            return missing(p, ctx)
-        code = apps.apps["vscode"]
-        extra = ["-g", f"{p}:{line}"] if line and p.is_file() else [str(p)]
-        launch(ctx, code, extra)
-        return f"opened {p.name} in VS Code" + (f" at line {line}" if line else "")
-
     async def terminal_open(ctx: Context, folder: str = "~", command: str = "") -> str:
         d = resolve(folder, ctx.home)
         if not d.is_dir():
             return f"error: {folder} is not a folder"
-        argv = ["ghostty", f"--working-directory={d}"]
+        terminal = default_terminal()
+        if terminal is None:
+            return "error: no terminal program found; install one (for example gnome-terminal)"
         if command:
             tier, reason = classify_command(command, ctx.home)  # same rules as run_command
             if tier >= Tier.T2:
                 await ctx.require(tier, f"run `{command}` in a terminal ({reason})")
-            # inside tmux, so TARS can read the output afterwards (read_terminal)
-            argv += ["-e", "tmux", "new-session", "-c", str(d), f"{command}; exec $SHELL"]
-        _spawn(ctx, argv, f"terminal {d} {command}".strip())
+        _spawn(ctx, terminal_argv(terminal, d, command), f"terminal {d} {command}".strip(), cwd=d)
         return f"opened a terminal in {d}" + (f" running {command}" if command else "")
 
     async def add_reminder(ctx: Context, title: str, when: str = "", notes: str = "") -> str:
         at = parse_when(when) if when else None
-        if when and at is None:
-            return f"error: couldn't understand the time {when!r}; say e.g. 'tomorrow at 9 am' or 'in 30 minutes'"
-        ctx.actions.append(f"reminder {title!r} {at.isoformat() if at else ''}")
-        spoken = f" at {at:%a %d %b, %I:%M %p}" if at else ""
-        if not ctx.desktop:
-            return f"added task {title!r}{spoken} (dry run)"
-        if not await _sp_up():
-            launch(ctx, apps.apps["superproductivity"])
-            for _ in range(30):
-                await asyncio.sleep(1)
-                if await _sp_up():
-                    break
-            else:
-                return "error: Super Productivity didn't start, or its local REST API is off (Settings → Misc)"
-        task = {
-            "title": title,
-            "notes": notes,
-            **({"dueWithTime": int(at.timestamp() * 1000)} if at else {}),
-        }
-        async with httpx.AsyncClient(timeout=10) as client:
-            r = await client.post(f"{SP_API}/tasks", json=task)
-        if r.status_code >= 400 or not r.json().get("ok"):
-            return f"error: Super Productivity said {r.status_code}: {r.text[:200]}"
         if at is None:
-            return f"added task {title!r} in Super Productivity"
-        # The API can't set Super Productivity's own alarm (remindAt), so TARS sets one.
+            return ("error: say when, e.g. 'tomorrow at 9 am' or 'in 30 minutes'" if not when else
+                    f"error: couldn't understand the time {when!r}; say e.g. 'tomorrow at 9 am'")  # fmt: skip
+        ctx.actions.append(f"reminder {title!r} {at.isoformat()}")
+        spoken = f"{at:%a %d %b, %I:%M %p}"
+        if not ctx.desktop:
+            return f"reminder {title!r} at {spoken} (dry run)"
         if not schedule_alarm(at, title):
-            return f"added {title!r}{spoken} in Super Productivity, but couldn't set the alarm"
-        return f"added {title!r} in Super Productivity{spoken}, with a desktop alarm then"
-
-    async def _sp_ready(ctx: Context) -> bool:
-        if await _sp_up():
-            return True
-        launch(ctx, apps.apps["superproductivity"])
-        for _ in range(30):
-            await asyncio.sleep(1)
-            if await _sp_up():
-                return True
-        return False
-
-    async def list_tasks(ctx: Context) -> str:
-        if not ctx.desktop:
-            return "overdue: Return book (due Wed 01 Oct, 10:00 AM)\ntoday: Hisaab\n3 more tasks without a date (dry run)"
-        if not await _sp_ready(ctx):
-            return "error: Super Productivity didn't start, or its local REST API is off (Settings → Misc)"
-        async with httpx.AsyncClient(timeout=10) as client:
-            ids = [
-                t["id"]
-                for t in (await client.get(f"{SP_API}/tasks")).json()["data"]
-                if not t.get("isDone")
-            ]
-            # the list leaves out dates; each task's own record has them
-            tasks = [(await client.get(f"{SP_API}/tasks/{i}")).json()["data"] for i in ids]
-        now = datetime.now().astimezone()
-        today = now.date().isoformat()
-        overdue: list[tuple[str, str]] = []
-        due_today: list[tuple[str, str]] = []
-        upcoming: list[tuple[str, str]] = []
-        undated = 0
-        for t in tasks:
-            title = t.get("title", "?")
-            if t.get("dueWithTime"):
-                at = datetime.fromtimestamp(t["dueWithTime"] / 1000).astimezone()
-                item = (at.isoformat(), f"{title} ({at:%a %d %b, %I:%M %p})")
-                (
-                    overdue if at < now else due_today if at.date() == now.date() else upcoming
-                ).append(item)
-            elif t.get("dueDay"):
-                day = t["dueDay"]
-                item = (day, f"{title} ({datetime.fromisoformat(day):%a %d %b})")
-                (overdue if day < today else due_today if day == today else upcoming).append(item)
-            else:
-                undated += 1
-        lines = []
-        for label, items in (("overdue", overdue), ("today", due_today), ("upcoming", upcoming)):
-            if items:
-                lines.append(f"{label}: " + "; ".join(text for _, text in sorted(items)[:6]))
-        lines.append(f"{undated} more open tasks without a date" if undated else "no undated tasks")
-        return "\n".join(lines)
-
-    async def sync_tasks(ctx: Context) -> str:
-        from tars.tools.keys import press_keys
-
-        ctx.actions.append("superproductivity sync")
-        if not ctx.desktop:
-            return "synced Super Productivity (dry run)"
-        if not await _sp_up():
-            await _sp_ready(ctx)
-            await asyncio.sleep(2)  # window up after the API
-        out = await press_keys(ctx, "ctrl+s", window="super productivity")  # its Sync shortcut
-        return out.replace("pressed ctrl+s", "pressed Sync (Ctrl+S)")
-
-    async def termius_connect(ctx: Context, host: str) -> str:
-        app = apps.apps["termius"]
-        ctx.actions.append(f"termius connect {host}")
-        if not ctx.desktop:
-            return f"connecting to {host} in Termius (dry run)"
-        async with Atspi() as a:
-            hosts = await _termius_hosts(a)
-            if not hosts:
-                launch(ctx, app)
-                for _ in range(20):  # Termius takes a few seconds to show its host list
-                    await asyncio.sleep(1)
-                    if hosts := await _termius_hosts(a):
-                        break
-            if not hosts:
-                return (
-                    "error: Termius opened but its host list isn't showing; read_screen to see why"
-                )
-            match = difflib.get_close_matches(host.lower().strip(), list(hosts), n=1, cutoff=0.6)
-            if not match:
-                return f"error: no host {host!r} in Termius; it has: {', '.join(hosts)}"
-            result = await a.click(hosts[match[0]])
-        return f"{result} (Termius; read_screen to confirm the session opened)"
+            return "error: couldn't set the alarm (systemd user timers aren't available)"
+        return f"reminder set: {title!r} at {spoken} (a desktop alarm; it doesn't survive a reboot)"
 
     def list_apps(ctx: Context) -> str:
         return apps.summary()
 
     path = {"type": "string", "description": "path; relative paths start in the home folder"}
-    reg.tool("open_file", "Open a file in the right app (PDFs in Okular) or in a named app.",
+    reg.tool("open_file", "Open a file in the right app (a PDF in your PDF viewer) or in a named app.",
              obj(["path"], path=path, app={"type": "string"}), tier=Tier.T1, speak="Opening")(open_file)  # fmt: skip
-    reg.tool("vscode_open", "Open a folder or file in VS Code, optionally at a line.",
-             obj(["path"], path=path, line={"type": "integer"}), tier=Tier.T1, speak="Opening VS Code")(vscode_open)  # fmt: skip
-    reg.tool("terminal_open", "Open a Ghostty terminal in a folder, optionally running a command.",
+    reg.tool("terminal_open", "Open a terminal in a folder, optionally running a command.",
              obj([], folder=path, command={"type": "string"}), tier=Tier.T1)(terminal_open)  # fmt: skip
-    reg.tool("add_reminder", "Add a task to Super Productivity, optionally with a reminder time "
-             "in the user's words ('tomorrow at 9 am', 'in 30 minutes').",
-             obj(["title"], title={"type": "string"}, when={"type": "string"}, notes={"type": "string"}),
-             tier=Tier.T1)(add_reminder)  # fmt: skip
-    reg.tool("termius_connect", "Open Termius and connect to one of the user's saved hosts (e.g. ada, turing).",
-             obj(["host"], host={"type": "string"}), tier=Tier.T1, speak="Connecting")(termius_connect)  # fmt: skip
-    reg.tool(
-        "sync_tasks", "Sync Super Productivity (its Sync button).", tier=Tier.T1, speak="Syncing"
-    )(sync_tasks)
-    reg.tool("list_tasks", "The user's open tasks in Super Productivity: overdue, today, upcoming. "
-             "Use for 'what's my next task', 'anything overdue?'.", speak="Checking your tasks")(list_tasks)  # fmt: skip
+    reg.tool("add_reminder", "Set a reminder: a desktop alarm at the time the user says "
+             "('tomorrow at 9 am', 'in 30 minutes').",
+             obj(["title", "when"], title={"type": "string"}, when={"type": "string"},
+                 notes={"type": "string"}), tier=Tier.T1)(add_reminder)  # fmt: skip
     reg.tool("list_apps", "The user's apps and what each is for.")(list_apps)
+
+    commands = {(a.key, c): spec for a in apps.apps.values() for c, spec in a.commands.items()}
+    if commands:  # only when the user declared some: it adds a tool to every prompt
+
+        async def app_command(ctx: Context, app: str, command: str, text: str = "") -> str:
+            found = apps.resolve(app)
+            spec = commands.get((found.key, command)) if found else None
+            if spec is None:
+                known = ", ".join(f"{a}: {c}" for a, c in commands)
+                return f"error: no command {command!r} for {app!r}; there is: {known}"
+            assert found is not None  # spec exists only for a found app
+            argv = [str(part).replace("{text}", text) for part in spec["run"]]
+            what = f"{found.key} {command}" + (f" {text!r}" if text else "")
+            if spec.get("ask", True):
+                await ctx.require(Tier.T2, f"run {shlex.join(argv)} ({what})")
+            ctx.actions.append(what)
+            if not ctx.desktop:
+                return f"ran {what} (dry run)"
+            proc = await asyncio.create_subprocess_exec(
+                *argv, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+                start_new_session=True,
+            )  # fmt: skip
+            try:
+                out, _ = await asyncio.wait_for(proc.communicate(), 30)
+            except TimeoutError:
+                return f"started {what}; it is still running"  # GUI apps stay open
+            return f"exit code {proc.returncode}\n{out.decode(errors='replace').strip()[:1500]}"
+
+        listing = "; ".join(f"{a}: {c}" for a, c in commands)
+        reg.tool("app_command", f"Run a named command of one of the user's apps. Available: {listing}.",
+                 obj(["app", "command"], app={"type": "string"}, command={"type": "string"},
+                     text={"type": "string"}), tier=Tier.T1)(app_command)  # fmt: skip

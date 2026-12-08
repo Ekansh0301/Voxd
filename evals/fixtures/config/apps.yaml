@@ -1,0 +1,7 @@
+# Apps for the evals, so "open a PDF" and "open a terminal" mean the same on every machine.
+apps:
+  okular:
+    aliases: [okular, pdf reader, pdf viewer]
+    purpose: PDF viewer.
+    launch: [okular]
+    handles: [.pdf, .epub]

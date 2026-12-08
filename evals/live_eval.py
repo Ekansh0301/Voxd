@@ -6,8 +6,8 @@ checked against the real end state (window titles, MPRIS, volume, page URLs...).
     .venv/bin/python -m evals.live_eval -k calculator   # names containing "calculator"
 
 It opens and uses apps on your screen: Calculator, Okular, VS Code, Ghostty,
-Super Productivity, Firefox (TARS), and sends one question to ChatGPT.
-State is put back afterwards (volume, paused music, Super Productivity's view) and
+Firefox (TARS), and sends one question to ChatGPT.
+State is put back afterwards (volume, paused music) and
 only windows it opened itself are closed. Approval questions are answered "yes"
 and listed. Target (docs/PLAN.md, Phase 3 exit): >= 65%.
 """
@@ -121,20 +121,6 @@ def tasks() -> list[Live]:
     async def code_clean():
         await close_windows(lambda t: T.name in t and "Visual Studio Code" in t, "ctrl+shift+w")
 
-    async def sp_check(r):
-        # SP exposes no page address or reliable view heading; the accessibility action on
-        # its "Planner" item reports success, and its change report shows the new view
-        return any(s["tool"] in ("click", "click_on_screen") and "planner" in json.dumps(s["args"]).lower()
-                   and "done" in s["result"] for s in r.steps)  # fmt: skip
-
-    async def sp_setup():  # start from Today (a previous run may have left Planner)
-        await sp_clean()
-
-    async def sp_clean():
-        reg = STATE["reg"]
-        await reg.call(STATE["ctx"], "read_screen", {"window": "super productivity"})
-        await reg.call(STATE["ctx"], "click", {"name": "Today"})
-
     async def vol_setup():
         STATE["volume"] = volume()
 
@@ -203,13 +189,6 @@ def tasks() -> list[Live]:
             code_check,
             code_setup,
             code_clean,
-        ),
-        Live(
-            "super productivity planner",
-            "In Super Productivity, switch to the Planner view.",
-            sp_check,
-            sp_setup,
-            sp_clean,
         ),
         Live("volume", "Set the volume to 35 percent.", vol_check, vol_setup, vol_clean),
         Live(

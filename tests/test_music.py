@@ -3,7 +3,7 @@ import asyncio
 import pytest
 
 from tars.agent.tools import Context
-from tars.tools import music
+from tars.packs import audacious as music
 
 LISTS = [
     ("E_songs", [("Imagine Dragons - Believer", "/m/E/believer.mp3"),

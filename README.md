@@ -62,6 +62,7 @@ A few one-time permissions (screenshots, keyboard and mouse, VS Code) are in
 | [USAGE.md](docs/USAGE.md) | Talking, typing, stopping, and what to ask |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it works: processes, a turn, seeing and acting |
 | [SAFETY.md](docs/SAFETY.md) | What it refuses, what asks first, how to revoke access |
+| [APPS.md](docs/APPS.md) | Add your own apps and commands |
 | [TOOLS.md](docs/TOOLS.md) | All 68 tools the model can use (generated) |
 | [TESTING.md](docs/TESTING.md) | Unit tests, the three evals, benchmarks |
 | [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Problems met and their fixes |

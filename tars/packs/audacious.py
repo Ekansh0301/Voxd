@@ -7,8 +7,9 @@ Music in Audacious, driven with its own `audtool` command: no clicks, no screens
   pause / next / previous                 media_control (Audacious's MPRIS plugin)
 
 `audtool` only talks to a running Audacious, so it is started when needed. Your songs live in
-Audacious's playlists (on an external drive here): when that drive isn't plugged in, TARS says so
-instead of reporting a song that never started.
+Audacious's playlists (often on an external drive): when the drive isn't plugged in, TARS says so
+instead of reporting a song that never started. Playlists with short names can get spoken names in
+your apps.yaml: `apps: audacious: playlists: {Rock_songs: [rock, my rock]}`.
 """
 
 import asyncio
@@ -23,6 +24,18 @@ from pathlib import Path
 
 from tars.agent.tools import Context, Registry, Tier, obj
 
+NAME = "audacious"
+BINARIES = ["audacious"]
+APPS = {
+    "audacious": {
+        "aliases": ["audacious", "music", "music player", "player"],
+        "purpose": 'Music. "Play <song>" or "play my <name> playlist" means play it in Audacious.',
+        "launch": ["audacious"],
+        "access": "full",
+        "handles": [".mp3", ".flac", ".ogg", ".opus", ".m4a", ".wav"],
+        "notes": "Driven with its own `audtool` command (no clicks). Pause, next, previous: MPRIS.",
+    }
+}
 ANY_SONG = {"", "music", "some music", "a song", "some song", "something", "songs", "anything"}
 GENERIC = {"my", "the", "a", "an", "playlist", "playlists", "songs", "song", "music", "tracks",
            "track", "please", "some", "play"}  # fmt: skip

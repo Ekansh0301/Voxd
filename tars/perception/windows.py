@@ -64,8 +64,10 @@ async def activate(win: Window) -> bool:
 
 
 # What people call an app vs. what its window reports ("vs code" is app "code").
-WINDOW_ALIASES = {"vscode": "code", "visualstudiocode": "code", "terminal": "ghostty",
-                  "files": "nautilus", "calculator": "gnome-calculator"}  # fmt: skip
+WINDOW_ALIASES = {"vscode": "code", "visualstudiocode": "code", "files": "nautilus",
+                  "calculator": "gnome-calculator"}  # fmt: skip
+TERMINALS = ("ghostty", "gnome-terminal", "kgx", "gnome.console", "ptyxis", "konsole", "xfce4-terminal", "kitty",
+             "alacritty", "wezterm", "tilix", "terminator", "xterm")  # fmt: skip
 
 
 def find(query: str, wins: list[Window]) -> Window | None:
@@ -74,6 +76,10 @@ def find(query: str, wins: list[Window]) -> Window | None:
     squash = q.replace(" ", "")
     if squash in WINDOW_ALIASES:
         q = squash = WINDOW_ALIASES[squash]
+    if squash == "terminal":  # whichever terminal program is open, the focused one first
+        terms = [w for w in wins if any(t in f"{w.app} {w.wm_class}".lower() for t in TERMINALS)]
+        if terms:
+            return sorted(terms, key=lambda w: not w.focused)[0]
 
     def keys(w: Window) -> str:
         return f"{w.app} {w.wm_class} {w.title}".lower()

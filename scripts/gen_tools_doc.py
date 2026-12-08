@@ -23,15 +23,16 @@ TIERS = {
 GROUPS = {
     "system": "System, timers and notifications", "files": "Files", "shell": "Shell (sandboxed)",
     "desktop": "Desktop, apps, volume, media", "screen": "Reading and operating app windows",
-    "vision": "Looking at the screen", "memory": "Memory", "apps": "Your apps",
-    "code": "Coding", "music": "Music (Audacious)", "keys": "Keyboard and window focus",
+    "vision": "Looking at the screen", "memory": "Memory",
+    "code": "Coding", "audacious": "Music (Audacious pack)", "super_productivity": "Tasks (Super Productivity pack)",
+    "termius": "SSH (Termius pack)", "vscode": "VS Code pack", "apps": "Apps, files, terminal, reminders", "keys": "Keyboard and window focus",
     "context": "What's on screen", "research": "Research (hidden browser)",
     "locate": "Clicking by sight", "browser": "Your Firefox (TARS)",
 }  # fmt: skip
 
 
 def main():
-    reg = default_registry()
+    reg = default_registry(packs="all")
     browser.register(reg, lambda: None)  # the web_* wrappers (normally registered at startup)
     by_group: dict[str, list] = {}
     for tool in reg.tools.values():

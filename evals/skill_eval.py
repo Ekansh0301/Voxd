@@ -5,8 +5,8 @@ Learned-routine eval (Phase 4 exit: tasks with a routine >= 90% right and much f
 
 For each task: run it once (TARS learns the routine), then run variants that should
 replay it. Checks the real result each time and compares the times. Uses a
-throwaway routine store, so your own routines are untouched. Opens Super
-Productivity and Firefox (TARS), and asks ChatGPT three short questions.
+throwaway routine store, so your own routines are untouched. Opens
+Firefox (TARS), and asks ChatGPT three short questions.
 """
 
 import asyncio
@@ -27,24 +27,11 @@ from tars.tools import browser, default_registry, research
 RESULTS = Path(__file__).parent / "results"
 
 
-def clicked(name: str):
-    def check(answer: str, steps: list[dict]) -> bool:
-        return any(
-            s["tool"] == "click" and name in json.dumps(s["args"]).lower() and "done" in s["result"]
-            for s in steps
-        )
-
-    return check
-
-
 def says(word: str):
     return lambda answer, steps: word in answer.lower()
 
 
 TASKS = [  # (first request, its check, [(variant, check), ...])
-    ("In Super Productivity, switch to the Planner view.", clicked("planner"),
-     [("In Super Productivity, switch to the Today view.", clicked("today")),
-      ("In Super Productivity, switch to the Planner view.", clicked("planner"))]),
     ("Ask ChatGPT what the capital of Australia is and tell me its answer.", says("canberra"),
      [("Ask ChatGPT what the capital of Japan is and tell me its answer.", says("tokyo")),
       ("Ask ChatGPT what the capital of France is and tell me its answer.", says("paris"))]),

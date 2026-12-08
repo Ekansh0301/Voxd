@@ -105,6 +105,7 @@ max-complexity = 15
 # entry points set up the environment (CUDA libs, Qt platform) before importing
 "tars/voice/__main__.py" = ["E402"]
 "tars/ui/__main__.py" = ["E402"]
+"evals/agent_eval.py" = ["E402"]  # sets the fixture config before tars is imported
 
 [tool.ruff.lint.isort]
 known-first-party = ["tars", "bench", "evals"]

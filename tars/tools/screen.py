@@ -68,6 +68,8 @@ def _window_matches(query: str, app: str, title: str) -> bool:
     q = query.lower().strip()
     squashed = re.sub(r"[\s_-]+", "", q)
     app, title = app.lower(), title.lower()
+    if squashed == "terminal":  # any terminal program
+        return any(t in app for t in windows.TERMINALS)
     return (q in app or q in title or squashed in re.sub(r"[\s_-]+", "", title)
             or windows.WINDOW_ALIASES.get(squashed, "\0") == app)  # fmt: skip
 

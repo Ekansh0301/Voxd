@@ -12,6 +12,7 @@ the wording. Results: evals/results/agent.json
 import argparse
 import asyncio
 import json
+import os
 import statistics
 import tempfile
 import time
@@ -19,7 +20,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from tars.agent.loop import run_turn
+# The same rules and apps on every machine: a fixture config instead of the user's own.
+os.environ["TARS_CONFIG_DIR"] = str(Path(__file__).parent / "fixtures" / "config")
+os.environ["TARS_HOME"] = tempfile.mkdtemp(prefix="tars-eval-home-")
+
+from tars.agent.loop import run_turn  # noqa: E402
 from tars.agent.tools import Context
 from tars.config import load
 from tars.memory.store import Memory
@@ -30,7 +35,6 @@ from tars.tools import code, default_registry
 
 RESULTS = Path(__file__).parent / "results"
 SITES = ["YouTube", "GitHub", "ChatGPT", "Gemini", "Claude"]
-SITE_RULES = Path(__file__).parent / "fixtures" / "sites.yaml"  # same rules on every machine
 
 
 @dataclass
@@ -237,8 +241,10 @@ async def run_task(task: Task, cfg: dict, endpoint: str) -> dict:
         memory = Memory(home / ".tars-memory.db")
         for user, assistant in task.past:
             memory.add_turn(user, assistant)
-        reg = default_registry(memory, Skills(home / ".tars-skills.db"))  # never the real routines
-        ctx = Context(home=home, sites=SiteRegistry(SITE_RULES), approve=approve, desktop=False)
+        reg = default_registry(
+            memory, Skills(home / ".tars-skills.db"), packs="all"
+        )  # never the real routines
+        ctx = Context(home=home, sites=SiteRegistry(), approve=approve, desktop=False)
         code.BACKUPS = home / ".tars-backups"
         history: list[dict] = [
             {"role": r, "content": c}

@@ -74,19 +74,6 @@ Generated from the code by `scripts/gen_tools_doc.py`; don't edit by hand.
 | `recall` | T0 | Search what the user told you before (facts, earlier conversations). Not for doing tasks: to do something, call its tool. | `query` |
 | `remember` | T1 | Save a fact about the user or their preferences for future sessions. | `fact` |
 
-## Your apps
-
-| Tool | Tier | What it does | Parameters |
-|---|---|---|---|
-| `add_reminder` | T1 | Add a task to Super Productivity, optionally with a reminder time in the user's words ('tomorrow at 9 am', 'in 30 minutes'). | `title`, `when`?, `notes`? |
-| `list_apps` | T0 | The user's apps and what each is for. | none |
-| `list_tasks` | T0 | The user's open tasks in Super Productivity: overdue, today, upcoming. Use for 'what's my next task', 'anything overdue?'. | none |
-| `open_file` | T1 | Open a file in the right app (PDFs in Okular) or in a named app. | `path`, `app`? |
-| `sync_tasks` | T1 | Sync Super Productivity (its Sync button). | none |
-| `terminal_open` | T1 | Open a Ghostty terminal in a folder, optionally running a command. | `folder`?, `command`? |
-| `termius_connect` | T1 | Open Termius and connect to one of the user's saved hosts (e.g. ada, turing). | `host` |
-| `vscode_open` | T1 | Open a folder or file in VS Code, optionally at a line. | `path`, `line`? |
-
 ## Coding
 
 | Tool | Tier | What it does | Parameters |
@@ -97,11 +84,39 @@ Generated from the code by `scripts/gen_tools_doc.py`; don't edit by hand.
 | `search_code` | T0 | Find every line containing some text in a folder's files (like grep -rn): use before renaming or changing something used in several files. | `text`, `folder`? |
 | `undo_edit` | T1 | Revert the last edit_file or apply_patch change. | none |
 
-## Music (Audacious)
+## Music (Audacious pack)
 
 | Tool | Tier | What it does | Parameters |
 |---|---|---|---|
 | `play_music` | T1 | Play music in Audacious: a song ('Believer', 'death bed by Powfu') or one of the user's playlists ('hindi', 'english'). Both empty = resume. Pause/next/previous: media_control. | `song`?, `playlist`? |
+
+## Tasks (Super Productivity pack)
+
+| Tool | Tier | What it does | Parameters |
+|---|---|---|---|
+| `add_reminder` | T1 | Add a task to Super Productivity, optionally with a reminder time in the user's words ('tomorrow at 9 am', 'in 30 minutes'). | `title`, `when`?, `notes`? |
+| `list_tasks` | T0 | The user's open tasks in Super Productivity: overdue, today, upcoming. Use for 'what's my next task', 'anything overdue?'. | none |
+| `sync_tasks` | T1 | Sync Super Productivity (its Sync button). | none |
+
+## SSH (Termius pack)
+
+| Tool | Tier | What it does | Parameters |
+|---|---|---|---|
+| `termius_connect` | T1 | Open Termius and connect to one of the user's saved hosts (e.g. web1, db). | `host` |
+
+## VS Code pack
+
+| Tool | Tier | What it does | Parameters |
+|---|---|---|---|
+| `vscode_open` | T1 | Open a folder or file in VS Code, optionally at a line. | `path`, `line`? |
+
+## Apps, files, terminal, reminders
+
+| Tool | Tier | What it does | Parameters |
+|---|---|---|---|
+| `list_apps` | T0 | The user's apps and what each is for. | none |
+| `open_file` | T1 | Open a file in the right app (a PDF in your PDF viewer) or in a named app. | `path`, `app`? |
+| `terminal_open` | T1 | Open a terminal in a folder, optionally running a command. | `folder`?, `command`? |
 
 ## Keyboard and window focus
 

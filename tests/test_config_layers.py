@@ -51,13 +51,12 @@ def test_a_user_can_block_a_site_for_everything(tmp_path, monkeypatch):
                for a in ("open", "read", "click", "type"))  # fmt: skip
 
 
-def test_user_apps_are_added_and_defaults_can_be_disabled(tmp_path, monkeypatch):
+def test_user_apps_are_added_and_defaults_can_be_disabled(tmp_path):
     folder = write(tmp_path, "apps.yaml", {"apps": {
         "notes": {"launch": ["notes-app"], "aliases": ["notes", "notebook"], "handles": [".md"]},
         "software-updater": {"disabled": True},
     }})  # fmt: skip
-    monkeypatch.setattr("tars.tools.apps.layered", lambda name: layered(name, user_dir=folder))
-    apps = AppRegistry()
+    apps = AppRegistry(folder / "apps.yaml")
     assert apps.resolve("notebook").key == "notes"
     assert apps.for_file(Path("a.md")).key == "notes"
     assert "software-updater" not in apps.apps and "firefox" in apps.apps

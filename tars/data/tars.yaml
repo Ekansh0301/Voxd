@@ -35,6 +35,12 @@ voice:
     kokoro_model: kokoro-v1.0.onnx
     piper_voice: en_US-lessac-medium   # fallback when Kokoro is unavailable
 
+terminal: ""           # the terminal TARS opens (ghostty, gnome-terminal...); empty = your system's default
+
+packs:                 # app packs: tools for one app each, loaded when the app is installed
+  {}                   #   name: false switches one off, name: true loads it regardless
+                       #   packs: audacious, super_productivity, termius, vscode
+
 screen:
   # Screenshot permission for TARS's own app id (org.tars.TARS; no other app).
   # GNOME can't ask TARS (it has no window), so you grant it once with busctl.
