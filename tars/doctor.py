@@ -225,7 +225,7 @@ def check_programs() -> list[Check]:
                 mod,
                 "ok" if found else "fail",
                 why,
-                "" if found else "pipx reinstall tars   (or: pip install --force-reinstall tars)",
+                "" if found else "pipx reinstall tars-agent",
             )
         )
     qt = next((q for q in ("PySide6", "PyQt6") if importlib.util.find_spec(q)), None)

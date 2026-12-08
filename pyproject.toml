@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tars"
+name = "tars-agent"  # the command and the Python package are both `tars`
 version = "0.3.0"  # = the roadmap phase reached
 description = "TARS: a local, hands-free desktop agent for Ubuntu that runs on a 4 GB GPU"
 readme = "README.md"
@@ -40,6 +40,7 @@ bench = ["nvidia-ml-py", "jiwer"]
 # system's CUDA (tars/cuda.py). setup.sh installs them with --no-deps.
 gpu = ["nvidia-cudnn-cu12>=9,<10", "nvidia-cuda-runtime-cu12==12.8.90", "nvidia-cublas-cu12==12.8.4.1"]
 dev = [
+    "build>=1.2",
     "pytest==8.3.4",
     "black==25.1.0",
     "ruff==0.15.19",

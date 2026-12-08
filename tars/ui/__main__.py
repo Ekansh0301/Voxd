@@ -120,7 +120,9 @@ def main():
     ap.add_argument("--size", default="320x420", help="window WIDTHxHEIGHT")
     ap.add_argument("--zoom", type=float, default=2.2, help="1 = full body; larger = closer")
     ap.add_argument("--y", type=float, default=-1.1, help="vertical offset of the model")
-    ap.add_argument("--orb", action="store_true", help="use the built-in orb even if Live2D is built")
+    ap.add_argument(
+        "--orb", action="store_true", help="use the built-in orb even if Live2D is built"
+    )
     ap.add_argument("--snapshot", help="testing: save PNGs of the window to this prefix")
     ap.add_argument("--snapshot-at", default="6,9,12,15", help="seconds after start")
     args = ap.parse_args()

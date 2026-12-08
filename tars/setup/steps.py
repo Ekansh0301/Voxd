@@ -190,11 +190,16 @@ def pttd_done(ctx: Ctx) -> bool:
     )
 
 
+SYSTEM_DEB = Path("/usr/share/tars/system")  # where the tars-system .deb puts the key-service files
+
+
 def pttd_do(ctx: Ctx) -> None:
-    ctx.sh(
-        ["sudo", "env", f"TARS_PKG={PACKAGE}", "bash", str(DATA / "system" / "install-pttd.sh")],
-        check=True,
-    )
+    if (SYSTEM_DEB / "install-pttd.sh").exists():
+        env = [f"TARS_SYS={SYSTEM_DEB}", f"TARS_PTTD={SYSTEM_DEB / 'tars-pttd.py'}"]
+        script = SYSTEM_DEB / "install-pttd.sh"
+    else:
+        env, script = [f"TARS_PKG={PACKAGE}"], DATA / "system" / "install-pttd.sh"
+    ctx.sh(["sudo", "env", *env, "bash", str(script)], check=True)
 
 
 def _extension_dirs(ctx: Ctx) -> list[Path]:
@@ -338,7 +343,7 @@ def build() -> list[Step]:
              lambda c: [f"copy the extension to {_extension_dirs(c)[0]} and enable it (log out and in once afterwards)"],
              extension_do, system=True),  # fmt: skip
         Step("launcher", "App launcher", "TARS and Firefox (TARS) in the application grid",
-             lambda c: _entry(c, "org.tars.TARS.desktop").exists(),
+             lambda c: _entry(c, "org.tars.TARS.desktop").exists() or Path("/usr/share/applications/org.tars.TARS.desktop").exists(),
              lambda c: [f"write {_entry(c, 'org.tars.TARS.desktop')} and {_entry(c, 'firefox-tars.desktop')}"], launcher_do),
         Step("accessibility", "Accessibility", "apps only expose their buttons and text to TARS when this is on (a GNOME setting)",
              lambda c: c.query(["gsettings", "get", "org.gnome.desktop.interface", "toolkit-accessibility"]).strip() == "true",

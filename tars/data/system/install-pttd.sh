@@ -13,8 +13,10 @@
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then echo "run with sudo"; exit 1; fi
-PKG="${TARS_PKG:?set TARS_PKG to the tars package folder}"
-SYS="$PKG/data/system"
+# From the Python package (TARS_PKG), or from the tars-system .deb (TARS_PTTD and TARS_SYS).
+PKG="${TARS_PKG:-}"
+SYS="${TARS_SYS:-${PKG:+$PKG/data/system}}"
+PTTD="${TARS_PTTD:-${PKG:+$PKG/voice/pttd.py}}"
 USER_NAME="${SUDO_USER:?run via sudo from your own account}"
 UNITS=/etc/systemd/system
 
@@ -27,10 +29,11 @@ if [[ "${1:-}" == "--uninstall" ]]; then
     exit 0
 fi
 
+[[ -n "$SYS" && -n "$PTTD" ]] || { echo "set TARS_PKG (or TARS_SYS and TARS_PTTD)"; exit 1; }
 TRIGGER="${1:-KEY_RIGHTCTRL}"
 [[ "$TRIGGER" =~ ^[A-Z_,]+$ ]] || { echo "bad trigger: $TRIGGER"; exit 1; }
 
-install -D -o root -g root -m 0755 "$PKG/voice/pttd.py" /usr/local/lib/tars/tars-pttd.py
+install -D -o root -g root -m 0755 "$PTTD" /usr/local/lib/tars/tars-pttd.py
 sed "s|@USER@|$USER_NAME|g" "$SYS/tars-pttd.socket.in" > "$UNITS/tars-pttd.socket"
 sed "s|@TRIGGER@|$TRIGGER|g" "$SYS/tars-pttd.service.in" > "$UNITS/tars-pttd.service"
 systemctl daemon-reload

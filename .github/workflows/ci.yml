@@ -1,8 +1,9 @@
 name: CI
 
-# Static checks and unit tests only. The runtime needs a GPU, a microphone and
-# local models, none of which exist on GitHub-hosted runners.
-# Tool versions come from pyproject.toml [project.optional-dependencies].dev.
+# Static checks and unit tests on both supported Ubuntu releases, and an install test: the system
+# package and the program are installed for real on a clean runner, as a user would. The model
+# server, the GPU, the microphone and the desktop don't exist on a runner, so those parts are
+# covered by `tars doctor` reporting them, not by running them.
 
 on:
   push:
@@ -10,14 +11,27 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
-  tars:
-    runs-on: ubuntu-26.04  # the release TARS targets
+  checks:
+    name: tests · ${{ matrix.os }} · Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+        python: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python }}
+      - name: System libraries the tests use
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap tmux libportaudio2 libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
       - name: Install TARS with dev tooling
         run: |
           python -m pip install --upgrade pip
@@ -30,3 +44,50 @@ jobs:
         run: mypy tars bench tests
       - name: Unit tests
         run: pytest tests
+
+  install:
+    name: install test · ${{ matrix.os }}
+    needs: checks
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build the wheel and the system package
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+          python packaging/build_deb.py dist
+          ls -l dist
+      - name: Install the system package (pulls every program TARS uses)
+        run: sudo apt-get install -y ./dist/tars-system_*_all.deb
+      - name: Install the program with pipx, as a user would
+        run: |
+          pipx install ./dist/tars_agent-*.whl
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: The command works
+        run: |
+          tars version
+          tars sites list
+          tars apps list
+          tars setup --dry-run
+      - name: Doctor runs and reports (a runner has no GPU, models or microphone, so it lists problems)
+        run: |
+          tars doctor --json | python -c 'import json, sys; checks = json.load(sys.stdin); print(len(checks), "checks"); assert any(c["name"] == "bwrap" for c in checks)'
+      - name: The package's files are where they should be
+        run: |
+          dpkg -L tars-system | grep -E "gnome-shell/extensions|applications/org.tars|tars/system/install-pttd.sh"
+      - name: Remove it again
+        run: |
+          sudo apt-get remove -y tars-system
+          ! dpkg -s tars-system 2>/dev/null
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-24.04'
+        with:
+          name: dist
+          path: dist/

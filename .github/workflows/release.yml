@@ -1,0 +1,45 @@
+name: Release
+
+# Push a tag like v0.4.0 to publish a release: the wheel, the source archive and the tars-system
+# package, with checksums. The version in tars/__init__.py must match the tag.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04  # the oldest supported release builds the package
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: The tag matches the version
+        run: |
+          version="$(python -c 'import re; print(re.search(r"__version__ = \"(.+?)\"", open("tars/__init__.py").read()).group(1))')"
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+      - name: Tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap tmux libportaudio2 libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+          python -m pip install --upgrade pip build
+          pip install -e ".[dev]"
+          pytest tests
+      - name: Build
+        run: |
+          python -m build
+          python packaging/build_deb.py dist
+          cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: Release notes from the changelog
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '$0 ~ "^## \\[?"v"\\]?" {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          test -s notes.md || echo "See CHANGELOG.md." > notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "TARS $GITHUB_REF_NAME" --notes-file notes.md

@@ -193,8 +193,8 @@ def cmd_avatar(args: argparse.Namespace) -> int:
                  "Put both zips in ~/Downloads (or pass --sdk and --model), then run this again. "
                  "See docs/AVATAR.md.")  # fmt: skip
     if importlib.util.find_spec("PyQt6.QtWebEngineWidgets") is None:
-        sys.exit("The avatar window needs the web engine: pipx inject tars PyQt6-WebEngine "
-                 "(or pip install 'tars[avatar]'), then run this again.")  # fmt: skip
+        sys.exit("The avatar window needs the web engine: pipx inject tars-agent PyQt6-WebEngine "
+                 "(or pip install 'tars-agent[avatar]'), then run this again.")  # fmt: skip
     from tars.ui.live2d import build
 
     os.environ["TARS_CUBISM_SDK"] = str(build.unpack(sdk, model))
