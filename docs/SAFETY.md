@@ -32,9 +32,10 @@ Alt+F4 / Ctrl+W.
 
 ## Refused outright (no approval can unlock these)
 
-- **Your college sites** (Moodle, IMS, Portals): never opened, read or listed in
-  search results ([config/sites.yaml](../config/sites.yaml)). Some other sites are
-  open-only or navigate-only.
+- **Sites you blocked** (`tars sites block …`, or `access: blocked` in your own `sites.yaml`; see
+  [CONFIGURATION.md](CONFIGURATION.md)): never opened, read, clicked or listed in search results, in
+  every tool that can reach the web. TARS blocks nothing by default; what to block is your choice.
+  Other sites can be open-only or navigate-only.
 - **Passwords:** TARS never types into password fields, by accessibility role, by
   the page's own field type, or by the focused field.
 - **Secrets:** `~/.ssh`, keyrings, browser profiles, `.env` files and similar are
@@ -79,6 +80,8 @@ you never mentioned, right after reading something, the question starts with
 | Window list and focus | GNOME extension | `gnome-extensions disable tars-windows@tars.local` |
 | VS Code (read-only) | active file, Problems, terminal output | `code --uninstall-extension tars.tars-bridge` |
 | Your Firefox | only when started as Firefox (TARS), localhost only | use the normal Firefox launcher |
+
+`tars uninstall` removes all of these in one go (asking before each); `tars doctor` shows which are in place.
 
 Local connections are private too: the avatar bus needs a per-run token (passed
 in the environment, not on the command line), and the VS Code sockets sit in

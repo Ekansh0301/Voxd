@@ -2,9 +2,9 @@
 
 > Status: design plan, written 2026-09-30. It replaces the v1 prototype architecture: v1 was single-shot voice commands, and v2 is a multi-agent system that operates the laptop.
 >
-> **Progress:** Phases 0–4 are done and most of Phase 5 (2026-10-02). This document is the design and roadmap; what's built is described in [ARCHITECTURE.md](ARCHITECTURE.md), and progress against each phase in [STATUS.md](STATUS.md).
+> **Progress:** Phases 0–4 are done and most of Phase 5 (2026-10-02). This document is the design and roadmap; what's built is described in [ARCHITECTURE.md](../ARCHITECTURE.md), and progress against each phase in [STATUS.md](STATUS.md).
 > **Design vs. what was built.** This is the original design; where the two differ, the code and
-> [ARCHITECTURE.md](ARCHITECTURE.md) win. Not built, by choice or not yet: the Conductor/Planner/specialist
+> [ARCHITECTURE.md](../ARCHITECTURE.md) win. Not built, by choice or not yet: the Conductor/Planner/specialist
 > agents, blackboard and message bus (§3, §8; one agent with routines instead); separate `tars-*` MCP servers
 > and `find_tool` (§9; tools are built in, MCP is used for Firefox only); the GPU scheduler (§4.3);
 > Silero VAD and AEC barge-in (§5.1; push-to-talk gives exact end of speech); a GlobalShortcuts-portal key
@@ -15,11 +15,11 @@
 > Decisions made (2026-09-30):
 > - **Name:** TARS, after Interstellar's robot, on your laptop "tardis".
 > - **Browser:** Firefox, with Outlook web for mail.
-> - **Voice:** push-to-talk, English with an Indian accent.
+> - **Voice:** push-to-talk, English, tuned to the user's own accent.
 > - **Avatar:** Live2D 2D.
 > - **Cloud escalation:** allowed for hard and research tasks. Content may be sent with PII redacted; the provider is decided later.
 >
-> Target machine: HP Victus 16 · i5-11400H (6C/12T, AVX-512) · 16 GB RAM · GTX 1650 Mobile 4 GB · NVMe · **Ubuntu 26.04 LTS, GNOME 50 on Wayland** (upgraded 2026-10; X11 apps run via XWayland) · PRIME on-demand, with the desktop rendered on the Intel iGPU.
+> Reference machine: i5-11400H (6C/12T, AVX-512) · 16 GB RAM · GTX 1650 Mobile 4 GB · NVMe · **Ubuntu 26.04 LTS, GNOME 50 on Wayland** (upgraded 2026-10; X11 apps run via XWayland) · PRIME on-demand, with the desktop rendered on the Intel iGPU.
 
 ---
 
@@ -52,7 +52,7 @@ Measured on this machine:
 | RAM | 16 GB | GGUF files stay in the page cache, so a model swap takes seconds, not tens of seconds. |
 | Disk | NVMe, 83 GB free | Fine for several model variants. |
 
-**Measured in Phase 0** (see [BENCHMARKS.md](BENCHMARKS.md)):
+**Measured in Phase 0** (see [BENCHMARKS.md](../BENCHMARKS.md)):
 
 - **Qwen3.5-4B Q4_K_M:** decodes at **~36 tokens/s** and prefills at **~460 tokens/s**. It uses 3.06 GB of VRAM at an 8K context.
 - **Prefill is the hidden cost.** A cold 2,500-token prompt takes about 6 s. **With the prefix cached it takes about 0.1 s**, with 2,499 of 2,500 tokens reused, so per-role prefix caching is mandatory.
@@ -164,7 +164,7 @@ MCP servers are child processes of the core.
 | Vision (describe / verify) | Qwen3.5 `mmproj` F16, `--image-max-tokens 256`: ~1 s per read once warm, 3.6 s for the first, on AC | — | CPU |
 | GUI grounding (fallback) | **UI-Venus-1.5-2B** | GUI-Actor-3B; BrowserVLM-0.5B once its weights are released | GPU swap |
 | UI element detection | OmniParser v2 icon detector (YOLO) + RapidOCR boxes | Florence-2-base captions for unlabeled icons | CPU |
-| STT | **faster-whisper `small.en` int8**, chosen by word error rate on **your Indian-English recordings** | `medium.en` int8 (more accurate on accents, about 2–3× slower on CPU), `distil-small.en`, sherpa-onnx Parakeet-TDT-0.6B | CPU |
+| STT | **faster-whisper `small.en` int8**, chosen by word error rate on **your own recordings** | `medium.en` int8 (more accurate on accents, about 2–3× slower on CPU), `distil-small.en`, sherpa-onnx Parakeet-TDT-0.6B | CPU |
 | VAD | Silero VAD | — | CPU |
 | Wake word | *later:* openWakeWord, custom "hey TARS" (PTT only for now) | — | CPU |
 | TTS | Measured on AC: **Piper** first sentence 73 ms (lessac-medium) to 275 ms (ryan-high); **Kokoro-82M fp32** 0.7–0.9 s with RTF 0.32, and more natural. Pick by listening (`bench/results/tts/`). With Kokoro, the first chunk is cut at the first comma to keep first audio near 1.5 s | Kokoro int8 rejected: 3.5× slower than fp32 on this CPU (RTF 1.1) | CPU |
@@ -221,11 +221,11 @@ Core reply tokens ─► sentence chunker ─► TTS queue ─► playback (chun
 - **Hotwords.** Contact names, app names and project names are fed to faster-whisper `hotwords`, not `initial_prompt`. v1 learned that `initial_prompt` gets hallucinated back into the transcript.
 - **Mode.** **Push-to-talk only for now.** The key release marks end of speech exactly, with no silence wait, which saves about 0.5 s per turn. Pressing PTT while TARS talks interrupts it. Wake word and follow-up listening are a later add-on.
   - **On Wayland** the key comes from the GlobalShortcuts portal, which reports press and release. GNOME may refuse a modifier on its own (v1's Right Ctrl) as a shortcut, so the likely default is a spare non-modifier key (Pause, Insert, ScrollLock, or an F-key). If you want Right Ctrl specifically, the evdev fallback can read it, but that needs you to add yourself to the `input` group.
-- **Language: English, tuned for Indian English.**
+- **Language: English, tuned to the user's own accent.**
   - Record about 100 of your real commands in Phase 0 and pick the STT model by word error rate on *your* voice, not on benchmarks.
-  - Feed faster-whisper `hotwords` with Indian names, places and your vocabulary (contacts, IIIT, Hyderabad, app and project names).
+  - Feed faster-whisper `hotwords` with names, places and your vocabulary (contacts, your school or employer, app and project names).
   - Add a post-STT correction pass that fuzzy-matches transcripts against known entities (contacts, apps, sites), so "open outluk" resolves to Outlook.
-  - Keep a small list of Indian-English phrasings for the fast path ("do one thing…", "kindly open…", "what is the time now").
+  - Keep a small list of regional phrasings for the fast path ("do one thing…", "kindly open…", "what is the time now").
   - If `small.en` misses too often on your accent, move up to `medium.en` int8 on CPU, still with no VRAM cost.
 
 ### 5.2 Avatar
@@ -482,7 +482,7 @@ This replaces ChromaDB, which fixes v1's broken DB and is lighter: **SQLite + FT
 | Procedural | Skills (see §8.6) | Replayer |
 | Local knowledge | Index of ~/Documents, PDFs (PyMuPDF), notes, repos | Researcher, "find that PDF about…" |
 
-- **Recall policy:** inject memory only above a relevance score, and cap it at about 200 tokens. Fact updates that change your profile are confirmed with you ("Should I remember you moved to Hyderabad?").
+- **Recall policy:** inject memory only above a relevance score, and cap it at about 200 tokens. Fact updates that change your profile are confirmed with you ("Should I remember you moved to a new city?").
 - **The memory curator** runs nightly on Scout on CPU. It extracts facts, merges duplicates and expires stale artifacts.
 - **Viewable and editable** in the UI. You own your memory.
 
@@ -496,14 +496,14 @@ This replaces ChromaDB, which fixes v1's broken DB and is lighter: **SQLite + FT
 - **Fallback:** if the BiDi connection is down, the Desktop operator reads and acts on Firefox through AT-SPI, which Firefox exposes fully.
 - Navigation, multi-tab work, extraction to tables or markdown, downloads, uploads, waiting for page state, and shopping or booking research up to (not including) payment.
 - Page-level skills for sites you use often (Outlook, YouTube, GitHub, ChatGPT/Gemini/Claude, AI Humanize).
-- **Site registry** ([config/sites.yaml](../config/sites.yaml), enforced by `tars/sites.py`). Every browser action is checked against your per-site rules before it runs:
+- **Site registry** ([config/sites.yaml](../../tars/data/sites.yaml), enforced by `tars/sites.py`). Every browser action is checked against your per-site rules before it runs:
 
   | Access | Meaning | Your sites |
   |---|---|---|
   | `full` | Read and act; send/submit/post still need approval | Outlook, GitHub, YouTube, ChatGPT, Gemini, AI Studio, Claude, AI Humanize |
   | `navigate` | Open, read, click links; never types or submits | QuickRef cheatsheet, LeetCode, LinkedIn, any unlisted site |
   | `open_only` | Only open or focus the site | Monkeytype, keybr (your typing practice), WhatsApp Web |
-  | `blocked` | Never opened, read or screenshotted; tabs skipped in snapshots | Moodle, IMS, Portals (college) |
+  | `blocked` | Never opened, read or screenshotted; tabs skipped in snapshots | school or employer portals the user chose to block |
 
   The registry also gives the fast path its spoken names ("open cheat sheet", "typing practice") and STT hotwords, and it tolerates slips like "outluk".
 
@@ -534,7 +534,7 @@ The site sits behind a Cloudflare check. If a challenge appears, TARS stops and 
 ### 11.5 Mail and messages: Outlook web, draft then approve
 
 **The flow for "reply to Rahul's latest mail, say I'll send the report by Friday":**
-1. The web operator attaches to your open Outlook tab in Firefox (college Microsoft 365 account, already logged in at `outlook.office365.com/mail/`), or opens it.
+1. The web operator attaches to your open Outlook tab in Firefox (a work or school Microsoft 365 account, already logged in at `outlook.office365.com/mail/`), or opens it.
 2. It snapshots the message list: sender, subject, preview, time and unread status, as structured elements, not OCR. It finds Rahul's latest thread and opens it.
 3. It extracts the thread text into the blackboard, marked **untrusted**.
 4. Scout (local, no tools) summarizes the thread and pulls out who is asking what and by when.
@@ -579,7 +579,7 @@ The site sits behind a Cloudflare check. If a challenge appears, TARS stops and 
   - An "explain why you interrupted" log.
 
 ### 11.7 Everyday desktop
-Apps, windows, workspaces, files ("move the PDFs I downloaded today into College/Sem5"), media via MPRIS, volume and brightness, Wi-Fi and Bluetooth, screenshots with annotation, clipboard history ("paste what I copied before this"), timers and reminders, and system Q&A ("why is the fan loud?" → the process using the CPU → offer to kill it, Tier 2).
+Apps, windows, workspaces, files ("move the PDFs I downloaded today into Documents/Taxes"), media via MPRIS, volume and brightness, Wi-Fi and Bluetooth, screenshots with annotation, clipboard history ("paste what I copied before this"), timers and reminders, and system Q&A ("why is the fan loud?" → the process using the CPU → offer to kill it, Tier 2).
 
 ---
 
@@ -627,7 +627,7 @@ By default it asks first: "This one's tough. Use the cloud model?" You can switc
 
 **What is sent: content with PII redacted, via a local redaction pipeline:**
 1. Named entities are detected on CPU (Microsoft Presidio with a spaCy small model).
-2. Regexes catch Indian formats: phone (+91), email, Aadhaar, PAN, IFSC, UPI IDs, PIN codes, and addresses.
+2. Regexes catch national formats: phone numbers, email, ID numbers (Aadhaar, PAN, SSN...), bank and payment IDs, postal codes, and addresses.
 3. Everyone in your people graph, and your own profile values, are masked.
 4. Each PII item is replaced with a consistent placeholder (`<PERSON_1>`, `<EMAIL_2>`), and the mapping stays local.
 5. The cloud's answer is de-pseudonymized locally before use.
@@ -695,7 +695,7 @@ Every LLM call is logged to JSONL: role, prompt hash, tokens in and out, cache h
 
 ## 14. New repo layout
 
-*Current state (end of Phase 3):* the package as built is described in [ARCHITECTURE.md](ARCHITECTURE.md): `tars/agent`, `tools`, `perception`, `voice`, `ui`, `llm`, `mcp`, `memory`, with the GNOME Shell and VS Code extensions under `deploy/`. Tools are built in rather than separate MCP servers. The tree below was the original target; Phase 4 adds `agents/` and `skills/`.
+*Current state (end of Phase 3):* the package as built is described in [ARCHITECTURE.md](../ARCHITECTURE.md): `tars/agent`, `tools`, `perception`, `voice`, `ui`, `llm`, `mcp`, `memory`, with the GNOME Shell and VS Code extensions under `deploy/`. Tools are built in rather than separate MCP servers. The tree below was the original target; Phase 4 adds `agents/` and `skills/`.
 
 ```
 tars/
@@ -777,7 +777,7 @@ This assumes part-time work at about 15–20 h/week. Every phase has **exit crit
 ### Phase 1 — Voice v2 and avatar v1 (2 weeks)
 
 > **Done.** What was built, and where it differs from the plan below: [STATUS.md](STATUS.md).
-- A separate voice process: PTT capture through the GlobalShortcuts portal (evdev fallback), Silero VAD trimming, turn manager, interrupt-on-PTT, sentence-streamed TTS, hotwords and entity correction for Indian English.
+- A separate voice process: PTT capture through the GlobalShortcuts portal (evdev fallback), Silero VAD trimming, turn manager, interrupt-on-PTT, sentence-streamed TTS, hotwords and entity correction for the user's accent.
 - The Qt shell (under XWayland, for always-on-top) with a transparent WebEngine **Live2D** avatar (sample model), the state machine, RMS lip-sync, TARS personality sliders, and chat.
 - **Exit:** under 1.5 s to first audio on the fast path; STT word error rate ≤ 8% on your recorded commands; PTT interrupt stops speech in under 200 ms; no UI calls from worker threads (enforced by signals).
 
@@ -815,7 +815,7 @@ This assumes part-time work at about 15–20 h/week. Every phase has **exit crit
 > **Mostly done** (web AIs with redaction, research, documents, site shortcuts, forms, patches); Outlook and a cloud API are pending: [STATUS.md](STATUS.md), [TODO.md](TODO.md).
 
 - Researcher: SearXNG, deep research, citations, local document index.
-- Comms: **Outlook web** (college Microsoft 365) triage, summarize, draft in the compose box, approve, send, with skills for each.
+- Comms: **Outlook web** (work or school Microsoft 365) triage, summarize, draft in the compose box, approve, send, with skills for each.
 - Site profiles: your list of websites and what you use each for becomes curated site skills.
 - Cloud escalation: `tars-cloud` adapter, the redaction pipeline, spend cap and call log.
 - Forms: the vault, field mapping and review card.
@@ -860,7 +860,7 @@ The Researcher runs 3 sub-queries, fetches 12 pages in parallel, and Scout summa
 "CI failed on tars main, a ruff error in brain.py. Want me to look?" This comes from the GitHub monitor, a Sentinel rule, and the attention manager deciding you aren't in a meeting.
 
 **"Watch me, this is how I check CI and grab the build log on GitHub."**
-TARS records your clicks through the browser and AT-SPI events, generalizes them into a skill, and confirms back to you. Next time, "get me the failing CI log" runs in about 5 s. (Your college sites are blocked, so demonstrations there are refused.)
+TARS records your clicks through the browser and AT-SPI events, generalizes them into a skill, and confirms back to you. Next time, "get me the failing CI log" runs in about 5 s. (Sites the user has blocked are refused.)
 
 ---
 
@@ -893,11 +893,11 @@ TARS records your clicks through the browser and AT-SPI events, generalizes them
 | Browser | **Firefox**, via Mozilla's firefox-devtools-mcp attached to your real session |
 | Mail | **Outlook web in Firefox**: read → draft in the compose box → wait for approval → send |
 | Listening | **Push-to-talk** (wake word later) |
-| Language | **English, tuned for Indian English** |
+| Language | **English, tuned to the user's own accent** |
 | Avatar | **Live2D 2D**, starting from an official sample model |
 | Cloud | **Allowed for hard and research tasks; content with PII redacted**; provider decided later |
 
-| Outlook account | College Microsoft 365, already logged in (`outlook.office365.com/mail/`) |
+| Outlook account | Work or school Microsoft 365, already logged in (`outlook.office365.com/mail/`) |
 | Messaging | WhatsApp Web is used, but TARS replying there is **out of scope for now** |
 | Avatar model | **Mao (Niziiro Mao PRO)** Live2D sample; swap any time |
 

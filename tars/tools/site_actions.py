@@ -1,5 +1,5 @@
 """
-Shortcuts for your sites (config/sites.yaml `shortcuts:`): "search YouTube for lofi",
+Shortcuts for your sites (the `shortcuts:` of a site in sites.yaml): "search YouTube for lofi",
 "play lofi on YouTube", "open my GitHub notifications", "LeetCode two sum",
 "QuickRef for git". One reliable step instead of several clicks; the site's access
 rules still apply.

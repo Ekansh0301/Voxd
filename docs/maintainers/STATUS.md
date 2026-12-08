@@ -1,10 +1,10 @@
 # Status
 
-Where TARS stands against the roadmap in [PLAN.md](PLAN.md) §16. Updated 2026-12-08.
+Where TARS stands against the roadmap in [PLAN.md](PLAN.md) §16. Updated 2026-12-09.
 
 | Phase | | |
 |---|---|---|
-| 0. Foundation and measurement | ✅ done | models chosen by benchmark ([BENCHMARKS.md](BENCHMARKS.md)) |
+| 0. Foundation and measurement | ✅ done | models chosen by benchmark ([BENCHMARKS.md](../BENCHMARKS.md)) |
 | 1. Voice and avatar | ✅ done (one item open) | key release → first speech ~1.6 s; STT model choice waits for your recordings |
 | 2. Agent core and MCP | ✅ done | tools, policy, approvals, memory |
 | 3. Screen reading and control | ✅ done | live eval 11/12 (target ≥ 65%) |
@@ -134,6 +134,20 @@ playlist by name (or a spoken name from `config/apps.yaml`), jumps to it, plays,
 really started. No clicks, screenshots or window layout. A missing drive is reported by name. Spotube Connect,
 the Spotube database reader and the layout constants are removed. The "play Believer" live task is
 gone from the live eval (11 tasks now; the last full run, 11/12, included it).
+
+## Installable on any Ubuntu (2026-12-09)
+
+Done in one pass (plan and stage table: [DISTRIBUTION.md](DISTRIBUTION.md)): layered settings with neutral
+defaults and nothing personal in the repository (tested), app packs, the `tars` command (`setup`,
+`uninstall`, `doctor`, `apps`, `sites`, `avatar`), hardware profiles and pinned downloads, a built-in
+avatar (Live2D optional), the `tars-system` .deb and `install.sh`, CI on Ubuntu 24.04 and 26.04 with real
+install tests, release automation, GPL-3.0-or-later with a licence inventory, and the project documents.
+On the maintainer's laptop the resolved settings, sites, apps, tools and runtime values were checked
+against the previous ones and are identical; the personal choices live in `~/.config/tars/`.
+
+Not yet done: a clean-machine run of `install.sh`/`tars setup` end to end (CI covers the install and
+`--dry-run`, not the multi-GB downloads), real-hardware measurements for the other profiles, GNOME 46-49
+testing, and the first tagged release.
 
 ## Waiting on you
 

@@ -1,6 +1,6 @@
 """
 Window list and focus through the "TARS windows" GNOME Shell extension
-(deploy/gnome-extension, D-Bus org.tars.Windows). Wayland gives apps no other
+(tars/data/gnome-extension, D-Bus org.tars.Windows). Wayland gives apps no other
 way to focus another app's window.
 """
 

@@ -101,3 +101,4 @@ evals/results/
 
 # Claude Code settings for this machine (permissions)
 .claude/
+CLAUDE.local.md

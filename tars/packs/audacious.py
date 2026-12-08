@@ -2,7 +2,7 @@
 Music in Audacious, driven with its own `audtool` command: no clicks, no screenshots.
 
   "play Believer" / "death bed by Powfu"  search the songs of every playlist, jump to the best match
-  "play my hindi party playlist"          the playlist whose name (or alias, config/apps.yaml) fits
+  "play my workout playlist"                the playlist whose name (or an alias in your apps.yaml) fits
   "play some music"                       resume
   pause / next / previous                 media_control (Audacious's MPRIS plugin)
 
@@ -136,11 +136,11 @@ def _word_score(w: str, k: str) -> int:
 
 def find_playlist(name: str, playlists: list[Playlist],
                   aliases: dict[str, list[str]] | None = None) -> Playlist | None:  # fmt: skip
-    """'my hindi party playlist' -> Ph_songs, if 'hindi party' is one of its aliases.
+    """'my road trip playlist' -> Trip_songs, if 'road trip' is one of its aliases.
 
     A playlist is named by its own name or by an alias phrase; a phrase counts only when every
-    word of it was said, so 'hindi' alone doesn't pick the 'hindi party' playlist. Prefixes
-    don't count ('ph' is not 'phonk')."""
+    word of it was said, so 'road' alone doesn't pick the 'road trip' playlist. Prefixes
+    don't count ('rock' is not 'rocket')."""
     want = [w for w in _words(name) if w not in GENERIC]
     best: tuple[int, Playlist] | None = None
     for pl in playlists:
@@ -246,7 +246,7 @@ def register(reg: Registry):
     reg.tool(
         "play_music",
         "Play music in Audacious: a song ('Believer', 'death bed by Powfu') or one of the user's "
-        "playlists ('hindi', 'english'). Both empty = resume. Pause/next/previous: media_control.",
+        "playlists ('workout', 'jazz'). Both empty = resume. Pause/next/previous: media_control.",
         obj([], song={"type": "string"}, playlist={"type": "string"}),
         tier=Tier.T1,
         speak="Playing",

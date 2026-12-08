@@ -1,4 +1,4 @@
-"""TARS's system prompt, built from the personality settings in config/tars.yaml."""
+"""TARS's system prompt, built from the personality settings in tars/data/tars.yaml."""
 
 from datetime import datetime
 

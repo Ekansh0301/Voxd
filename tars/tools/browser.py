@@ -4,7 +4,7 @@ Browser tools over Mozilla's firefox-devtools-mcp, driving your real Firefox
 
 The driver's 34 raw tools are not given to the model. These wrappers expose a
 small set and add TARS's rules on every call:
-  - config/sites.yaml per tab: blocked sites are never read or touched,
+  - the site rules (sites.yaml) per tab: blocked sites are never read or touched,
     open-only sites can't be read, navigate-only sites can't be typed into
   - buttons like Send / Submit / Pay, and Ctrl+Enter, need approval
   - password and hidden fields are never filled (checked in the page, since

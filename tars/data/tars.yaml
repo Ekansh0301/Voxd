@@ -11,7 +11,7 @@ personality:           # like the film's settings; change by voice later ("humor
 
 llm:
   context: auto                        # tokens; auto = what the hardware profile gives
-  endpoint: http://127.0.0.1:8090/v1   # llama-swap (scripts/gen_llama_swap.sh)
+  endpoint: http://127.0.0.1:8090/v1   # llama-swap (`tars setup` writes its config)
   brain: brain
   scout: scout
   history_turns: 8
@@ -20,7 +20,8 @@ voice:
   ptt:
     source: pttd                 # pttd (Right Ctrl via tars-pttd) | stdin (Enter key, for testing)
     socket: /run/tars-pttd.sock
-  avatar: true                   # Live2D overlay window (python -m tars.ui)
+  avatar: true                   # the avatar window (python -m tars.ui)
+  avatar_style: auto             # auto = Live2D when built, else the orb | orb
   stt:
     model: auto                  # auto = the hardware profile's (small.en); or a dir under models/stt
     device: auto                 # cuda | cpu; on the reference GPU cuda is 0.47 s vs 1.4 s

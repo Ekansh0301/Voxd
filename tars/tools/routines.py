@@ -28,7 +28,7 @@ def register(reg: Registry, skills: Skills):
         return "forgot it" if skills.forget_routine(name) else f"no routine named {name!r}"
 
     reg.tool("create_routine", "Save a named routine the user describes: a list of requests run in order "
-             "when they say its name (e.g. 'study mode': open my project in VS Code; play my hindi party playlist).",
+             "when they say its name (e.g. 'study mode': open my project in VS Code; play my workout playlist).",
              obj(["name", "steps"], name={"type": "string"},
                  steps={"type": "array", "items": {"type": "string"}}), tier=Tier.T1)(create_routine)  # fmt: skip
     reg.tool(

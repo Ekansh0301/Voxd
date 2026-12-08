@@ -1,15 +1,33 @@
 # Making TARS installable on any Ubuntu
 
-Plan written 2026-12-09. Nothing here changes how TARS works on the maintainer's laptop: every
+Plan written 2026-12-09; built the same day (see Status). Nothing here changes how TARS works on the maintainer's laptop: every
 step keeps that setup running exactly as it is, and the personal parts move into the user's own
 config folder instead of disappearing.
+
+## Status (2026-12-09)
+
+All eight stages are implemented and tested. Decisions taken: GPL-3.0-or-later; wheel (`tars-agent`) plus
+the `tars-system` .deb; Ubuntu 24.04 and 26.04; repository renamed `tars`.
+
+| # | Stage | State |
+|---|---|---|
+| 1 | Config layering | done: `tars/data` defaults + `~/.config/tars` overlay; nothing personal in the repo (tested) |
+| 2 | App packs, generic fallbacks | done: `tars/packs`, `apps.yaml` commands, default terminal |
+| 3 | `tars` command | done: `setup`, `uninstall`, `doctor`, `apps`, `sites`, `avatar` |
+| 4 | Hardware profiles, binaries | done: `profiles.yaml`, pinned llama.cpp and llama-swap downloads; only `nvidia-4gb` is *measured* |
+| 5 | Desktop integration | done in code (GNOME 46-50, snap or deb Firefox, any power-supply name, Python 3.11-3.13 in CI); **GNOME 46-49 and non-NVIDIA GPUs are untested on real hardware** |
+| 6 | Licence and Qt | done: GPL-3.0-or-later, `docs/THIRD_PARTY.md`, a licence test; PyQt6 stays (GPL) |
+| 7 | `.deb` and release CI | done: `packaging/build_deb.py`, `install.sh`, CI install tests, tag-triggered release |
+| 8 | Project hygiene | done: README, docs, CONTRIBUTING, SECURITY, CHANGELOG, templates; personal notes in git-ignored `CLAUDE.local.md` |
+
+The sections below are the original plan and reasoning.
 
 ## Goal
 
 Someone with an Ubuntu laptop installs TARS, runs one setup command, and gets the agent: voice,
 files, shell, screen reading, keyboard and mouse, the browser, research, memory, routines. Apps they
 have beyond that (a music player, a task manager, an SSH client) are added by them with a few
-documented commands. Their own sites, college or work blocks, name and profile stay on their machine.
+documented commands. Their own sites, school or work blocks, name and profile stay on their machine.
 
 Not goals for the first release: other distributions, KDE, macOS or Windows, AMD NPUs, cloud hosting.
 
@@ -17,7 +35,7 @@ Not goals for the first release: other distributions, KDE, macOS or Windows, AMD
 
 | Area | Where it sits now | What a stranger would hit |
 |---|---|---|
-| Personal sites | `config/sites.yaml`: college sites blocked, typing-practice and mail sites | Someone else's blocklist ships to everyone; theirs can't be added without editing the repo |
+| Personal sites | `config/sites.yaml`: the maintainer's blocked, practice and mail sites | Someone else's blocklist ships to everyone; theirs can't be added without editing the repo |
 | Personal apps | `config/apps.yaml` and `tars/tools/apps.py`: Termius, Super Productivity, Ghostty, Okular | Tools for apps they don't have are in every prompt (68 tools, ~6,100 tokens of a 10,240 context) |
 | Config lookup | `config.py`, `sites.py`, `apps.py`, `mcp/manager.py` read `<repo>/config/` | Breaks as soon as TARS is installed anywhere but a git checkout; only `tars.yaml` and `mcp.json` have a user overlay |
 | Hardware | llama.cpp built for a GTX 16xx (`61-virtual`, MMQ, CUDA 12 `nvcc` needed), context 10,240, Whisper on CUDA | No NVIDIA card, a bigger card, or no GPU: nothing works or fits badly |
@@ -33,7 +51,7 @@ Not goals for the first release: other distributions, KDE, macOS or Windows, AMD
    adds to or overrides a default, never edits it.
 2. **No change of behaviour on the maintainer's laptop.** Before a personal value leaves the repo, a
    migration writes it into `~/.config/tars/`, and a test proves it still applies (above all the blocked
-   college sites, hard rule 1 in CLAUDE.md).
+   blocked sites, a hard rule for the maintainer).
 3. **Every system change is shown and confirmed** (service install, GNOME extension, portal grants,
    packages), as it is today. Setup never does one silently.
 4. **Only what a machine can use is loaded.** Tools for apps that aren't installed are not registered,

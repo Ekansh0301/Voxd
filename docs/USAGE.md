@@ -36,9 +36,9 @@ Drag the avatar with the left mouse button.
 | Files | "What's in my Downloads?", "Find PDFs in Downloads", "Move the PNGs on my Desktop into Pictures/screens", "Delete old.log" (goes to the Trash) |
 | Your screen | "Explain the error on my screen" (terminal, VS Code, Firefox, other apps), "What's on my screen?" |
 | Coding | "Check app.py for errors", "Fix the bug in calc.py" (shows the change, asks first), "Rename add to plus everywhere in my project", "Undo that", "Open my project folder in VS Code" |
-| Apps | "Open lecture5.pdf" (Okular), "Open a terminal in Downloads", "Connect to ada in Termius", "Open Software Updater" |
-| Super Productivity | "Remind me to submit the assignment tomorrow at 9", "What's my next task?", "Anything overdue?", "Sync my Super Productivity" |
-| Music | "Play Believer", "Play my hindi party playlist", "Play my english songs", "Pause the music", "Next song" (Audacious; only songs in its playlists) |
+| Apps | "Open lecture5.pdf" (Okular), "Open a terminal in Downloads", "Connect to <a saved host> in Termius", "Open Software Updater" |
+| Reminders and tasks | "Remind me to submit the assignment tomorrow at 9" (a desktop alarm; with Super Productivity installed, also a task), "What's my next task?", "Anything overdue?" |
+| Music | "Play Believer", "Play my workout playlist", "Play my jazz playlist", "Pause the music", "Next song" (Audacious; only songs in its playlists) |
 | Web | "Open YouTube", "Play lofi on YouTube", "Open my GitHub notifications", "Open the two sum problem on LeetCode", "QuickRef for git", "What tabs do I have open?" |
 | Web AIs | "Ask ChatGPT what the GATE exam is" (personal details are removed before sending; Gemini or Claude if ChatGPT fails). If your Firefox is open normally, TARS offers to restart it with your tabs; if a site shows "verify you are human", complete it yourself and ask again |
 | Forms | "Fill in this form" (from your profile; never submits, never passwords; tells you what it filled and what's left) |
@@ -51,11 +51,11 @@ Drag the avatar with the left mouse button.
 ## Routines
 
 - **Learned:** when a multi-step task works, TARS remembers how it did it. The next
-  similar request ("switch Super Productivity to Today" after "...to Planner") replays
+  similar request ("switch the app to its Today view" after "...to its Planner view") replays
   those steps directly, about 3× faster for desktop tasks; the model only writes the
   answer, and takes over if a step fails. A routine that keeps failing is retired.
 - **Taught:** "Make a routine called study mode that opens my project in VS Code,
-  plays my hindi party playlist and sets the volume to 30." Then just say "study mode".
+  plays my workout playlist and sets the volume to 30." Then just say "study mode".
 - "What routines do you have?", "Forget the study mode routine".
 
 While TARS works, the window under the avatar lists each step: ⏳ running, ✓ done,
@@ -63,7 +63,7 @@ While TARS works, the window under the avatar lists each step: ⏳ running, ✓ 
 
 ## Things TARS won't do
 
-- Open or read **Moodle, IMS or Portals** (your college sites).
+- Open or read **a site you blocked** (`tars sites block …`).
 - Type **passwords**, or read secrets such as `~/.ssh`.
 - **Delete permanently**: deleting always means the Trash.
 - Use `sudo` or disk tools; it tells you the command to run yourself.

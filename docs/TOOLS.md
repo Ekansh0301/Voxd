@@ -88,7 +88,7 @@ Generated from the code by `scripts/gen_tools_doc.py`; don't edit by hand.
 
 | Tool | Tier | What it does | Parameters |
 |---|---|---|---|
-| `play_music` | T1 | Play music in Audacious: a song ('Believer', 'death bed by Powfu') or one of the user's playlists ('hindi', 'english'). Both empty = resume. Pause/next/previous: media_control. | `song`?, `playlist`? |
+| `play_music` | T1 | Play music in Audacious: a song ('Believer', 'death bed by Powfu') or one of the user's playlists ('workout', 'jazz'). Both empty = resume. Pause/next/previous: media_control. | `song`?, `playlist`? |
 
 ## Tasks (Super Productivity pack)
 
@@ -183,7 +183,7 @@ Generated from the code by `scripts/gen_tools_doc.py`; don't edit by hand.
 
 | Tool | Tier | What it does | Parameters |
 |---|---|---|---|
-| `create_routine` | T1 | Save a named routine the user describes: a list of requests run in order when they say its name (e.g. 'study mode': open my project in VS Code; play my hindi party playlist). | `name`, `steps` |
+| `create_routine` | T1 | Save a named routine the user describes: a list of requests run in order when they say its name (e.g. 'study mode': open my project in VS Code; play my workout playlist). | `name`, `steps` |
 | `forget_routine` | T1 | Delete a named routine, or a learned one by its #number. | `name` |
 | `list_routines` | T0 | The user's named routines and the ones TARS learned from finished tasks. | none |
 

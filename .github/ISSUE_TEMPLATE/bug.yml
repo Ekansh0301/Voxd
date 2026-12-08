@@ -1,0 +1,27 @@
+name: Bug report
+description: Something didn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you say or do?
+      description: The request, and what TARS answered or did. The terminal lines starting `you :` and `·` help.
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `tars doctor`
+      description: Paste it as it is; it holds no personal data beyond your GPU model and the names of installed apps.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version (`tars version`) and how you installed it

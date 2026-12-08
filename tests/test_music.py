@@ -6,15 +6,15 @@ from tars.agent.tools import Context
 from tars.packs import audacious as music
 
 LISTS = [
-    ("E_songs", [("Imagine Dragons - Believer", "/m/E/believer.mp3"),
+    ("Rock_songs", [("Imagine Dragons - Believer", "/m/E/believer.mp3"),
                  ("A-Wall - Loverboy", "/m/E/loverboy.mp3"),
                  ("Imagine Dragons - Believer (Remix)", "/m/E/believer2.mp3")]),
-    ("Ph_songs", [("Powfu - death bed (coffee for your head)", "/m/Ph/deathbed.mp3"),
+    ("Trip_songs", [("Powfu - death bed (coffee for your head)", "/m/Ph/deathbed.mp3"),
                   ("Abhishek Dubey - Be With Me", "/m/Ph/bewithme.mp3")]),
-    ("H_songs", [("A.R. Rahman - Raanjhanaa", "/m/H/raanjhanaa.mp3")]),
+    ("Jazz_songs", [("A.R. Rahman - Raanjhanaa", "/m/H/raanjhanaa.mp3")]),
 ]  # fmt: skip
-ALIASES = {"e_songs": ["english"], "h_songs": ["hindi", "bollywood"],
-           "ph_songs": ["party", "hindi party"]}  # fmt: skip
+ALIASES = {"rock_songs": ["rock"], "jazz_songs": ["jazz", "swing"],
+           "trip_songs": ["trip", "road trip"]}  # fmt: skip
 
 
 class FakeAudacious:
@@ -97,9 +97,9 @@ def test_library_reads_every_playlist_and_restores_the_open_one(aud):
     aud.current = 2
     found = lists()
     assert [(p.name, len(p.songs)) for p in found] == [
-        ("E_songs", 3),
-        ("Ph_songs", 2),
-        ("H_songs", 1),
+        ("Rock_songs", 3),
+        ("Trip_songs", 2),
+        ("Jazz_songs", 1),
     ]
     assert found[1].songs[0] == (1, "Powfu - death bed (coffee for your head)")
     assert aud.current == 2  # the window stays on the playlist the user had open
@@ -122,23 +122,23 @@ def test_unknown_song_is_not_found(aud):
 
 
 @pytest.mark.parametrize("query,name", [
-    ("english", "E_songs"), ("my English songs playlist", "E_songs"), ("hindi", "H_songs"),
-    ("bollywood", "H_songs"), ("hindi party", "Ph_songs"), ("party songs", "Ph_songs"),
-    ("H songs", "H_songs"), ("e_songs", "E_songs"),
+    ("rock", "Rock_songs"), ("my rock songs playlist", "Rock_songs"), ("jazz", "Jazz_songs"),
+    ("swing", "Jazz_songs"), ("road trip", "Trip_songs"), ("trip songs", "Trip_songs"),
+    ("Jazz songs", "Jazz_songs"), ("rock_songs", "Rock_songs"),
 ])  # fmt: skip
 def test_find_playlist(aud, query, name):
     assert music.find_playlist(query, lists(), ALIASES).name == name
 
 
-@pytest.mark.parametrize("query", ["phonk", "phone", "liked songs", "hip hop"])
+@pytest.mark.parametrize("query", ["rocket", "tripod", "liked songs", "hip hop"])
 def test_prefixes_and_unknown_names_do_not_match(aud, query):
-    # "phonk" starts with Ph_songs' code but is not it: no guessing
+    # "rocket" starts with "rock" but is not it: no guessing
     assert music.find_playlist(query, lists(), ALIASES) is None
 
 
 def test_plays_a_song_by_jumping_then_playing(aud):
     out = play(song="death bed by Powfu")
-    assert out == "playing Powfu - death bed (coffee for your head) from Ph_songs"
+    assert out == "playing Powfu - death bed (coffee for your head) from Trip_songs"
     assert ("set-current-playlist", "2") in aud.calls and ("playlist-jump", "1") in aud.calls
     assert aud.calls.index(("playlist-jump", "1")) < aud.calls.index(("playback-play",))
 
@@ -159,23 +159,23 @@ def test_song_that_never_starts_is_not_reported_as_playing(aud, monkeypatch):
 
 def test_song_outside_the_library_is_refused(aud):
     out = play(song="bohemian rhapsody")
-    assert out.startswith("error") and "isn't in" in out and "E_songs" in out
+    assert out.startswith("error") and "isn't in" in out and "Rock_songs" in out
 
 
 def test_playlist_starts_at_the_top_unless_shuffled(aud):
-    assert play(playlist="hindi party").startswith("playing")
+    assert play(playlist="road trip").startswith("playing")
     assert aud.current == 2 and ("playlist-jump", "1") in aud.calls
 
 
 def test_shuffled_playlist_lets_audacious_pick(aud):
     aud.shuffle = True
-    assert play(playlist="english songs").startswith("playing")
+    assert play(playlist="rock songs").startswith("playing")
     assert not any(c[0] == "playlist-jump" for c in aud.calls)
 
 
 def test_unknown_playlist_lists_the_real_ones(aud):
-    out = play(playlist="phonk")
-    assert out.startswith("error") and "E_songs, Ph_songs, H_songs" in out
+    out = play(playlist="metal")
+    assert out.startswith("error") and "Rock_songs, Trip_songs, Jazz_songs" in out
 
 
 def test_resume_only_plays_when_not_already_playing(aud):

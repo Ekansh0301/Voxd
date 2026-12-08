@@ -1,5 +1,5 @@
 """
-Client for the TARS bridge VS Code extension (deploy/vscode-extension): each VS Code
+Client for the TARS bridge VS Code extension (tars/data/vscode-extension): each VS Code
 window answers on $XDG_RUNTIME_DIR/tars-vscode-<pid>.sock (private to the user)
 with its active file, problems and recent integrated-terminal commands.
 """

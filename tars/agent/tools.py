@@ -1,7 +1,7 @@
 """
 Tool framework: what the agent can do, at which permission tier.
 
-Tiers (docs/PLAN.md §12.1):
+Tiers (docs/maintainers/PLAN.md §12.1):
   T0  read-only                         runs automatically
   T1  local and reversible              runs automatically, logged
   T2  local destructive / system change needs your approval

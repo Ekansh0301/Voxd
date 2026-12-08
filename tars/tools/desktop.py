@@ -103,7 +103,7 @@ async def _wait_for_window(names: list[str], timeout: float = 20) -> str:
 async def open_app(ctx: Context, name: str) -> str:
     from tars.tools.apps import AppRegistry, launch
 
-    registered = AppRegistry().resolve(name)  # config/apps.yaml: right flags, access rules
+    registered = AppRegistry().resolve(name)  # apps.yaml: right flags, access rules
     if registered is not None:
         out = launch(ctx, registered)
         if ctx.desktop:

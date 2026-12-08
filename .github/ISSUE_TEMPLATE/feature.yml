@@ -1,0 +1,16 @@
+name: Feature or app request
+description: Suggest something, or ask for support for an app
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like TARS to do?
+      description: For an app, say which one and what you'd ask for ("play X", "list my tasks").
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How would you do it by hand?
+      description: A command line or API the app has is ideal; TARS prefers those to clicking.

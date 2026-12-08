@@ -65,7 +65,9 @@ jobs:
           python packaging/build_deb.py dist
           ls -l dist
       - name: Install the system package (pulls every program TARS uses)
-        run: sudo apt-get install -y ./dist/tars-system_*_all.deb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./dist/tars-system_*_all.deb
       - name: Install the program with pipx, as a user would
         run: |
           pipx install ./dist/tars_agent-*.whl

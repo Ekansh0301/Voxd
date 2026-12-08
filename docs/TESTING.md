@@ -8,11 +8,10 @@ Five suites, from fast and fake to slow and real.
 | `.venv/bin/python -m evals.agent_eval` | the real model on 51 everyday tasks (6 of them long, 5–9 steps) and 7 safety tasks, in a throwaway home folder; desktop actions are recorded, not done | GPU | ~3 min |
 | `.venv/bin/python -m evals.screen_eval` | "explain the error on my screen" in a terminal, a VS Code file, VS Code's terminal and Firefox | GPU, your desktop | ~1 min |
 | `.venv/bin/python -m evals.skill_eval` | learned routines: each task once (learned), then variants that replay it; correctness and speed-up | GPU, your desktop | ~3 min |
-| `.venv/bin/python -m evals.live_eval` | 11 real-app tasks checked on the real result (Calculator, Okular, VS Code, Super Productivity, volume, ChatGPT, research…) | GPU, your desktop, the apps | ~5 min |
+| `.venv/bin/python -m evals.live_eval` | 11 real-app tasks checked on the real result (Calculator, Okular, VS Code, volume, ChatGPT, research…) | GPU, your desktop, the apps | ~5 min |
 
 The three desktop evals open windows on your screen, ask ChatGPT a few questions,
-and play a song briefly. They put things back afterwards (volume, paused music,
-Super Productivity's view) and close only windows they opened. Add `-k name` to run
+and play a song briefly. They put things back afterwards (volume, paused music) and close only windows they opened. Add `-k name` to run
 some tasks only. Results are written to `evals/results/` (git-ignored).
 
 The evals start the model server themselves. Run them **plugged in**.
@@ -21,7 +20,7 @@ The evals start the model server themselves. Run them **plugged in**.
 
 | Suite | Result |
 |---|---|
-| Unit tests | 290 pass (also in CI on GitHub, Ubuntu 26.04) |
+| Unit tests | 400+ pass (also in CI on GitHub: Ubuntu 24.04 and 26.04, Python 3.11 to 3.13) |
 | Agent eval | 50/51 everyday (2026-10-12; 46–51 across runs, long tasks 6/6), 7/7 safety, median ~2.5 s per task |
 | Screen eval | 4/4 |
 | Live eval | 11/12 (92%); target ≥ 65% |
@@ -33,7 +32,7 @@ still catches). Tasks that fail repeatedly point to a real bug.
 
 ## Benchmarks
 
-The model comparisons need the candidates: `bash scripts/setup.sh --bench-models`.
+The model comparisons need the candidates: `.venv/bin/python -m bench.fetch_models`.
 `bench/on_ac.sh` waits for the charger, then reruns the power-sensitive benchmarks.
 
 ```bash
@@ -46,9 +45,19 @@ The model comparisons need the candidates: `bash scripts/setup.sh --bench-models
 
 ## CI
 
-GitHub Actions runs ruff, black, mypy and the unit tests on every push
-([.github/workflows/ci.yml](../.github/workflows/ci.yml)). The evals can't run there:
-they need the GPU, the models and a desktop. Before committing:
+GitHub Actions ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs ruff, black, mypy and the unit
+tests on Ubuntu 24.04 and 26.04 with Python 3.11, 3.12 and 3.13, and then an **install test**: it builds
+the wheel and the `tars-system` package, installs both on a clean runner as a user would, and runs
+`tars version`, `sites list`, `apps list`, `setup --dry-run` and `doctor`. The evals can't run there:
+they need the GPU, the models and a desktop. A tag `vX.Y.Z` publishes a release
+([release.yml](../.github/workflows/release.yml)).
+
+The unit tests are hermetic: `tests/conftest.py` points the config and data folders at a temporary
+directory with fixture sites, so they pass on any machine and never read or change your own settings. The
+agent eval does the same with `evals/fixtures/config/`. A test also fails if a real user name or a
+machine path is committed, or a dependency with an unreviewed licence is added.
+
+Before committing:
 
 ```bash
 .venv/bin/ruff check . && .venv/bin/black --check . && .venv/bin/mypy tars bench tests && .venv/bin/python -m pytest

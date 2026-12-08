@@ -1,4 +1,4 @@
-# Installed by scripts/install_pttd.sh. Watches ONE trigger key and reports
+# Installed by `tars setup` (install-pttd.sh). Watches ONE trigger key and reports
 # only down/up/cancel for it; no network, no home directory, no other output.
 [Unit]
 Description=TARS push-to-talk key watcher

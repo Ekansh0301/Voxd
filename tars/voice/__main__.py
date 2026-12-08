@@ -33,7 +33,10 @@ RECORDINGS = Path.home() / ".local" / "share" / "tars" / "recordings"
 async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ptt", choices=["pttd", "stdin"], default=None)
-    ap.add_argument("--no-avatar", action="store_true", help="don't open the Live2D window")
+    ap.add_argument("--no-avatar", action="store_true", help="don't open the avatar window")
+    ap.add_argument(
+        "--orb", action="store_true", help="use the built-in orb even if Live2D is built"
+    )
     ap.add_argument(
         "--save-audio",
         action="store_true",
@@ -57,8 +60,10 @@ async def main():
     if cfg["voice"].get("avatar", True) and not args.no_avatar:
         # The bus URL carries its token: pass it in the environment (readable only by you),
         # not on the command line (which every user can read in /proc).
+        orb = args.orb or cfg["voice"].get("avatar_style", "auto") == "orb"
         avatar = subprocess.Popen(
-            [sys.executable, "-m", "tars.ui"], env={**os.environ, "TARS_WS": bus.url}
+            [sys.executable, "-m", "tars.ui", *(["--orb"] if orb else [])],
+            env={**os.environ, "TARS_WS": bus.url},
         )
     try:
         await warm_up(cfg["llm"]["endpoint"], cfg["llm"]["brain"])

@@ -9,7 +9,7 @@ It opens and uses apps on your screen: Calculator, Okular, VS Code, Ghostty,
 Firefox (TARS), and sends one question to ChatGPT.
 State is put back afterwards (volume, paused music) and
 only windows it opened itself are closed. Approval questions are answered "yes"
-and listed. Target (docs/PLAN.md, Phase 3 exit): >= 65%.
+and listed. Target (docs/maintainers/PLAN.md, Phase 3 exit): >= 65%.
 """
 
 import argparse

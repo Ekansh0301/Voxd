@@ -1,5 +1,5 @@
 """
-Start the MCP servers in config/mcp.json and expose their tools to the agent.
+Start the MCP servers in tars/data/mcp.json and expose their tools to the agent.
 
 Config uses the same shape as Claude Desktop, plus optional TARS keys:
 

@@ -16,7 +16,7 @@ request word for word, or appeared in an earlier step's output (an element name)
 A paraphrased argument would replay the old wording, so such tasks aren't saved.
 
 Also user-taught routines: a name and a list of requests ("study mode": open my
-project in VS Code; play my hindi party playlist; set volume to 30).
+project in VS Code; play my workout playlist; set volume to 30).
 """
 
 import json

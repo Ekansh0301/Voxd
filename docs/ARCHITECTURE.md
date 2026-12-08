@@ -1,7 +1,7 @@
 # How TARS works
 
 The current system, as built. The full design and the plans for later phases
-are in [PLAN.md](PLAN.md).
+are in [PLAN.md](maintainers/PLAN.md).
 
 ## Processes
 
@@ -35,9 +35,11 @@ flowchart LR
 | `tars/mcp/` | A small MCP client and manager (used for the Firefox drivers) |
 | `tars/memory/` | SQLite with full-text search: facts you told TARS and past turns |
 | `tars/skills/` | Learned routines (finished tasks, with the request's words as slots) and routines you teach by name |
-| `deploy/` | The GNOME Shell extension, the VS Code extension, the pttd systemd units, templates |
+| `tars/packs/` | App packs: the tools for one app each, loaded only when the app is installed |
+| `tars/setup/`, `tars/doctor.py`, `tars/cli.py` | The `tars` command: setup, uninstall, doctor, apps, sites |
+| `tars/data/` | The shipped defaults, and the system files (GNOME extension, VS Code extension, key-service units, launcher) |
 
-The second model in `config/tars.yaml` (`scout`, Qwen3.5-0.8B on the CPU) is set up
+The second model in `tars/data/tars.yaml` (`scout`, Qwen3.5-0.8B on the CPU) is set up
 and benchmarked but not used yet; it's kept for background checks (Phase 6).
 
 ## One turn
@@ -93,13 +95,13 @@ After a click or typing, TARS re-reads the window and gets told what changed.
 | Bringing a window forward | the GNOME extension (`org.tars.Windows`: list and focus only) |
 | Firefox | Mozilla's firefox-devtools-mcp, wrapped by TARS's `web_*` tools with site rules and approvals |
 | Commands | bash inside a bubblewrap sandbox |
-| Your apps | `config/apps.yaml`: launch flags, file types, plus app-specific tools (Audacious, Super Productivity, Termius) |
+| Your apps | apps.yaml (shipped, your own, and each pack's): launch flags, file types, plus the packs' tools (Audacious, Super Productivity, Termius, VS Code) |
 
 ## Where things live
 
 | Path | Contents |
 |---|---|
-| `config/` | Defaults: `tars.yaml` (voice, models, personality), `sites.yaml` (per-site access), `apps.yaml` (your apps), `mcp.json` |
-| `~/.config/tars/` | Your overrides (`tars.yaml` is merged over the default), `profile.yaml` (yours, for forms), `llama-swap.yaml` |
+| `tars/data/` | Defaults: `tars.yaml`, `sites.yaml`, `apps.yaml`, `mcp.json`, `profiles.yaml` (hardware), `versions.yaml` (pinned downloads) |
+| `~/.config/tars/` | Your own files, each laid over its default: `tars.yaml`, `sites.yaml`, `apps.yaml`, `mcp.json`, `profiles.yaml`, `packs/`; plus `profile.yaml` (for forms) and `llama-swap.yaml` ([CONFIGURATION.md](CONFIGURATION.md)) |
 | `~/.local/share/tars/` | Models, binaries (`opt/`), the avatar build, `memory.db`, `skills.db` (routines), `docs.db` (your documents' index), `logs/`, edit `backups/`, the keyboard approval token, `recordings/` (only with `--save-audio`) |
 | `$XDG_RUNTIME_DIR/tars-vscode-*.sock` | The VS Code bridge, one per window |

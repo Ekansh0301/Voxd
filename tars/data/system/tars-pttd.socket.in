@@ -1,4 +1,4 @@
-# Installed by scripts/install_pttd.sh. Only @USER@ can connect.
+# Installed by `tars setup` (install-pttd.sh). Only @USER@ can connect.
 [Unit]
 Description=TARS push-to-talk key events (socket)
 

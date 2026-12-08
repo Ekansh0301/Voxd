@@ -88,9 +88,9 @@ def test_routines(tmp_path):
     sk = Skills(tmp_path / "skills.db")
     sk.add_routine(
         "Study Mode",
-        ["open my project in VS Code", "play my hindi party playlist", "set volume to 30"],
+        ["open my project in VS Code", "play my workout playlist", "set volume to 30"],
     )
-    assert sk.routine_for("start study mode")[1][1] == "play my hindi party playlist"
+    assert sk.routine_for("start study mode")[1][1] == "play my workout playlist"
     assert sk.routine_for("study mode please") is not None
     assert sk.routine_for("study hard") is None
 

@@ -2,6 +2,7 @@
 
 tars                    start TARS (same as `tars start`)
 tars setup              install what is missing: models, server, services, permissions
+tars uninstall          take back what setup added
 tars doctor             check everything and print the fix for each problem
 tars apps list|add|remove      what TARS can open and drive, and your own apps
 tars sites list|add|block|allow|remove   which websites TARS may use, and how far
@@ -210,6 +211,12 @@ def cmd_setup(args: argparse.Namespace) -> int:
     return run(profile=args.profile, assume_yes=args.yes, dry_run=args.dry_run, only=args.only)
 
 
+def cmd_uninstall(args: argparse.Namespace) -> int:
+    from tars.setup import uninstall
+
+    return uninstall.run(assume_yes=args.yes, dry_run=args.dry_run, purge=args.purge)
+
+
 def cmd_version(_args: argparse.Namespace) -> int:
     _out(f"tars {__version__}")
     return 0
@@ -242,6 +249,18 @@ def parser() -> argparse.ArgumentParser:
         "--only", nargs="*", default=[], help="run only these steps (see --dry-run for names)"
     )
     p.set_defaults(run=cmd_setup)
+
+    p = sub.add_parser("uninstall", help="take back what setup added (asks before each step)")
+    p.add_argument(
+        "--yes", action="store_true", help="don't ask (your data is never deleted this way)"
+    )
+    p.add_argument(
+        "--dry-run", action="store_true", help="show what would be removed, change nothing"
+    )
+    p.add_argument(
+        "--purge", action="store_true", help="also delete your models, databases and settings"
+    )
+    p.set_defaults(run=cmd_uninstall)
 
     p = sub.add_parser("apps", help="list, add or remove apps")
     p.add_argument("action", choices=["list", "add", "remove"])
