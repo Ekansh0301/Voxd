@@ -41,7 +41,7 @@ bench = ["nvidia-ml-py", "jiwer"]
 gpu = ["nvidia-cudnn-cu12>=9,<10", "nvidia-cuda-runtime-cu12==12.8.90", "nvidia-cublas-cu12==12.8.4.1"]
 dev = [
     "build>=1.2",
-    "pytest==8.3.4",
+    "pytest==9.2.0",
     "black==25.1.0",
     "ruff==0.15.19",
     "mypy==1.14.1",
