@@ -26,7 +26,7 @@ SHORT = "Draft ready for Rahul. Want me to read it?"
 LONG = (
     "I found three unread emails. The professor moved Thursday's lab to Friday at ten. "
     "Rahul is asking when the report will be ready, and there is a reminder about the "
-    "hostel fee deadline. Do you want me to draft a reply to Rahul first?"
+    "tuition fee deadline. Do you want me to draft a reply to Rahul first?"
 )
 
 PIPER_VARIANTS = ["en_US-ryan-high", "en_US-lessac-high", "en_US-lessac-medium"]

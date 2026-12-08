@@ -2,7 +2,7 @@
 Site registry and access policy (tars/data/sites.yaml plus your ~/.config/tars/sites.yaml).
 
 Every browser action goes through `SiteRegistry.check(url, action)` so that,
-for example, college sites are never opened or read and typing-practice sites
+for example, a site you blocked is never opened or read and a practice site
 are only ever opened.
 """
 

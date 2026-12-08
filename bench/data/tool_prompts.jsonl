@@ -42,7 +42,7 @@
 {"id": 42, "prompt": "reply to Rahul's latest mail saying I will send the report by Friday", "tool": "delegate", "args": {"agent": ["comms"]}}
 {"id": 43, "prompt": "check my mails, anything important from the professor?", "tool": "delegate", "args": {"agent": ["comms"]}}
 {"id": 44, "prompt": "summarise the unread emails in outlook", "tool": "delegate", "args": {"agent": ["comms"]}}
-{"id": 45, "prompt": "find the cheapest flight from Hyderabad to Delhi next Friday", "tool": ["delegate", "web_search"], "args": {}}
+{"id": 45, "prompt": "find the cheapest flight from Mumbai to Delhi next Friday", "tool": ["delegate", "web_search"], "args": {}}
 {"id": 46, "prompt": "compare the top three budget laptop cooling pads available in India", "tool": ["delegate", "web_search"], "args": {}}
 {"id": 47, "prompt": "fill the internship form that is open in firefox with my details", "tool": "delegate", "args": {"agent": ["web"]}}
 {"id": 48, "prompt": "my python script is crashing with an import error, fix it", "tool": ["delegate", "read_screen"], "args": {}}

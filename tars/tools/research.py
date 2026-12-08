@@ -146,7 +146,7 @@ async def web_search(ctx: Context, query: str) -> str:
     for i, r in enumerate(results, 1):
         url = _real_url(r.get("href", ""))
         if not url or not ctx.sites.check(url, "read").allowed:
-            continue  # e.g. the college sites
+            continue  # a site the user blocked
         lines.append(
             f"{i}. {r.get('title', '').strip()}: {url}\n   {r.get('snippet', '').strip()[:220]}"
         )

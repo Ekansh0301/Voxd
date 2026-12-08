@@ -5,7 +5,7 @@ PROFILE = {
     "email": "ravi@example.com",
     "phone": "9876543210",
     "roll_number": "2021101",
-    "college": "IIIT",
+    "college": "Example University",
 }
 
 

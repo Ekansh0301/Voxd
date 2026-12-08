@@ -34,9 +34,9 @@ how is my battery
 check if ollama is running
 which python version is installed
 search for python asyncio tutorial
-find the cheapest flight from Hyderabad to Delhi next Friday
+find the cheapest flight from Mumbai to Delhi next Friday
 compare the top three budget laptop cooling pads in India
-what is the weather in Hyderabad today
+what is the weather in Mumbai today
 is it going to rain in Gachibowli this evening
 open youtube and play some lofi music
 play arijit singh songs on youtube
@@ -46,7 +46,7 @@ open my resume pdf from downloads
 move all the pdfs I downloaded today into a folder called sem5
 rename today's screenshots by their time
 turn on dark mode
-connect to the hostel wifi
+connect to the guest wifi
 turn on bluetooth
 take a screenshot of this window
 copy this error and search it on google

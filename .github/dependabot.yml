@@ -9,3 +9,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 3
+    # TARS pins the speech, voice and GPU libraries to tested versions on purpose, so a major
+    # version is only bumped by hand, after the evals.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

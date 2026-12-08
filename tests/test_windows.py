@@ -10,7 +10,7 @@ WINS = [
     w(1, "Inbox - Outlook — Mozilla Firefox", "firefox_firefox.desktop", "firefox_firefox"),
     w(2, "Super Productivity", "superproductivity.desktop", "superProductivity"),
     w(3, "Audacious", "audacious.desktop", "audacious"),
-    w(4, "notes.py - flash-copilot - Visual Studio Code", "code.desktop", "Code", focused=True),
+    w(4, "notes.py - myproject - Visual Studio Code", "code.desktop", "Code", focused=True),
     w(5, "~/Downloads", "com.mitchellh.ghostty.desktop", "com.mitchellh.ghostty"),
 ]
 
