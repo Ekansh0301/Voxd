@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 from tars import __version__  # noqa: E402
 
 DEPENDS = [
-    "python3.12 | python3.13 | python3.11", "python3.12-venv | python3.13-venv | python3.11-venv", "pipx", "bubblewrap", "tmux", "tesseract-ocr", "poppler-utils", "wireplumber",
+    "python3 (>= 3.11)", "python3-venv", "pipx", "bubblewrap", "tmux", "tesseract-ocr", "poppler-utils", "wireplumber",
     "libnotify-bin", "libglib2.0-bin", "patch", "nodejs", "npm", "libportaudio2", "libxcb-cursor0",
     "libxkbcommon-x11-0",
 ]  # fmt: skip

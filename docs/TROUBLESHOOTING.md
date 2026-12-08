@@ -7,9 +7,10 @@ from the app icon.
 ## Installing
 
 **`pipx install` fails with "No matching distribution found for kokoro-onnx" (Ubuntu 26.04).** pipx used the system
-Python, 3.14, which the voice library doesn't support yet. Install a supported one and name it:
-`sudo apt install python3.12 python3.12-venv`, then `pipx install --python python3.12 tars-agent`. (`install.sh` does
-this for you; `tars doctor` flags a wrong Python.)
+Python, 3.14, which the voice library doesn't support yet (stock Ubuntu 26.04 has nothing else). Fetch Python 3.12
+into your home folder, no sudo: `pipx install uv && uv python install 3.12`, then
+`pipx install --python "$(uv python find 3.12)" tars-agent`. (`install.sh` does this for you; `tars doctor`
+flags a wrong Python.)
 
 ## Speech
 

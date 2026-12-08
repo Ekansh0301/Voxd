@@ -29,7 +29,7 @@ def test_the_deb_carries_the_system_parts_and_depends_on_what_tars_runs(tmp_path
         "tesseract-ocr",
         "nodejs",
         "libportaudio2",
-        "python3.12 | python3.13 | python3.11",
+        "python3 (>= 3.11)",
     ):
         assert needed in info
     files = subprocess.run(
@@ -118,8 +118,12 @@ def test_python_3_14_is_refused_up_front_and_in_the_package(tmp_path):
     assert meta["requires-python"] == ">=3.11,<3.14"
     import build_deb
 
-    assert "python3.12 | python3.13 | python3.11" in ",".join(build_deb.DEPENDS)
-    assert "python3.12-venv" in ",".join(build_deb.DEPENDS)
+    assert (
+        "python3 (>= 3.11)" in build_deb.DEPENDS
+    )  # install.sh chooses (or fetches) the right Python
+    assert not any(
+        "python3.12" in d for d in build_deb.DEPENDS
+    )  # stock 26.04 has no python3.12 package
 
 
 def test_doctor_explains_python_3_14(monkeypatch):
@@ -130,4 +134,48 @@ def test_doctor_explains_python_3_14(monkeypatch):
         py = next(c for c in doctor.check_system() if c.name == "Python")
         assert py.status == status
         if status == "fail":
-            assert "pipx reinstall --python python3.12" in py.fix
+            assert "uv python install 3.12" in py.fix
+
+
+def provision(tmp_path, stubs):
+    """What install.sh's ensure_python prints when only the given fake programs exist."""
+    for name, body in stubs.items():
+        exe = tmp_path / name
+        exe.write_text("#!/bin/sh\n" + body + "\n")
+        exe.chmod(0o755)
+    out = subprocess.run(
+        [shutil.which("bash") or "bash", "-c", f". {ROOT / 'install.sh'}; ensure_python"],
+        capture_output=True, text=True,
+        env={"PATH": str(tmp_path), "HOME": str(tmp_path), "TARS_INSTALL_SOURCE_ONLY": "1", "YES": "1"},
+    )  # fmt: skip
+    return out.returncode, out.stdout.strip()
+
+
+UV = 'case "$*" in "python find 3.12") echo /fake/uv/python3.12;; *) exit 0;; esac'
+
+
+def test_without_a_supported_python_one_is_fetched_with_uv_and_only_its_path_is_printed(tmp_path):
+    # stock Ubuntu 26.04: only python3.14, no python3.11-3.13
+    code, chosen = provision(tmp_path, {"python3": "echo 3.14.4", "pipx": "exit 0", "uv": UV})
+    assert (code, chosen) == (
+        0,
+        "/fake/uv/python3.12",
+    )  # the log lines go to stderr, not into the answer
+
+
+def test_a_supported_python_on_the_system_is_used_and_uv_is_not_touched(tmp_path):
+    code, chosen = provision(
+        tmp_path, {"python3.13": "exit 0", "uv": "echo SHOULD-NOT-RUN; exit 9"}
+    )
+    assert (code, chosen) == (0, "python3.13")
+
+
+def test_declining_the_download_stops_cleanly(tmp_path):
+    out = subprocess.run(
+        [shutil.which("bash") or "bash", "-c", f". {ROOT / 'install.sh'}; ensure_python"],
+        capture_output=True, text=True, stdin=subprocess.DEVNULL,
+        env={"PATH": str(tmp_path), "HOME": str(tmp_path), "TARS_INSTALL_SOURCE_ONLY": "1"},
+    )  # fmt: skip
+    assert (
+        out.returncode != 0 and out.stdout.strip() == ""
+    )  # no terminal to answer, so it doesn't proceed

@@ -8,27 +8,33 @@
 # What it does:
 #   1. installs the system part, tars-system (the programs TARS uses, the window extension, the
 #      launcher), from the latest release, with its checksum checked;
-#   2. installs the assistant itself with pipx, for your user only;
+#   2. makes sure there is a Python TARS runs on (3.11 to 3.13), and installs the assistant itself
+#      with pipx, for your user only;
 #   3. runs `tars setup`, which downloads the models and asks before each remaining step.
 # Options:  --dry-run   --yes (don't ask)   TARS_VERSION=v0.3.0 (default: the latest release)
 set -euo pipefail
 
 REPO="Ekansh0301/tars"
-DRY=0
-YES=0
-for arg in "$@"; do
-    case "$arg" in
-        --dry-run) DRY=1 ;;
-        --yes | -y) YES=1 ;;
-        -h | --help) sed -n '2,15p' "$0"; exit 0 ;;
-        *) echo "unknown option: $arg" >&2; exit 2 ;;
-    esac
-done
+DRY="${DRY:-0}"
+YES="${YES:-0}"
 
-# TARS runs on Python 3.11 to 3.13 (the voice library doesn't install on 3.14, which Ubuntu 26.04 has
-# as its default python3), so pipx is told which Python to use instead of taking the system default.
+log() { printf '%s\n' "$*" >&2; }
+say() { printf '\n==> %s\n' "$*" >&2; }
+run() { # show a command, and run it unless this is a dry run (its output goes to stderr)
+    printf '    $ %s\n' "$*" >&2
+    [[ $DRY -eq 1 ]] || "$@" >&2
+}
+ask() { # ask a yes/no question on the terminal, even when this script is piped in
+    [[ $YES -eq 1 || $DRY -eq 1 ]] && return 0
+    local reply
+    read -r -p "$1 [y/N] " reply </dev/tty || return 1
+    [[ "$reply" =~ ^[Yy] ]]
+}
+
+# TARS runs on Python 3.11 to 3.13: the voice library doesn't install on 3.14, which is all that stock
+# Ubuntu 26.04 has. So pipx is told which Python to use, and if there is none, one is fetched.
 SUPPORTED_PYTHONS=(python3.12 python3.13 python3.11)
-pick_python() { # the first supported Python that can make virtual environments
+pick_python() { # the first supported Python on this computer that can make virtual environments
     local p
     for p in "${SUPPORTED_PYTHONS[@]}"; do
         if command -v "$p" >/dev/null 2>&1 && "$p" -c 'import venv, ensurepip' >/dev/null 2>&1; then
@@ -38,28 +44,43 @@ pick_python() { # the first supported Python that can make virtual environments
     done
     return 1
 }
-[[ "${TARS_INSTALL_SOURCE_ONLY:-}" == 1 ]] && return 0 2>/dev/null || true  # for tests: stop after the definitions
+ensure_python() { # prints a Python TARS can use; fetches Python 3.12 with uv (no sudo) if there is none
+    local py
+    if py="$(pick_python)"; then
+        echo "$py"
+        return 0
+    fi
+    log "    No Python 3.11, 3.12 or 3.13 here (the default python3 is $(python3 -c 'import sys; print(sys.version.split()[0])' 2>/dev/null || echo missing))."
+    log "    TARS can fetch Python 3.12 for itself with uv: about 40 MB into your home folder, no sudo."
+    ask "    Do that?" || return 1
+    export PATH="$HOME/.local/bin:$PATH"
+    command -v uv >/dev/null 2>&1 || run pipx install uv
+    run uv python install 3.12
+    if [[ $DRY -eq 1 ]]; then
+        echo python3.12
+    else
+        uv python find 3.12
+    fi
+}
+[[ "${TARS_INSTALL_SOURCE_ONLY:-}" == 1 ]] && return 0 2>/dev/null || true # for tests: stop after the definitions
 
-say() { printf '\n==> %s\n' "$*"; }
-run() { # show a command, and run it unless this is a dry run
-    printf '    $ %s\n' "$*"
-    [[ $DRY -eq 1 ]] || "$@"
-}
-ask() { # ask a yes/no question on the terminal, even when this script is piped in
-    [[ $YES -eq 1 || $DRY -eq 1 ]] && return 0
-    local reply
-    read -r -p "$1 [y/N] " reply </dev/tty || return 1
-    [[ "$reply" =~ ^[Yy] ]]
-}
+for arg in "$@"; do
+    case "$arg" in
+        --dry-run) DRY=1 ;;
+        --yes | -y) YES=1 ;;
+        -h | --help) sed -n '2,15p' "$0"; exit 0 ;;
+        *) echo "unknown option: $arg" >&2; exit 2 ;;
+    esac
+done
 
 say "Checking this computer"
 . /etc/os-release
-echo "    $PRETTY_NAME, session: ${XDG_SESSION_TYPE:-unknown}, desktop: ${XDG_CURRENT_DESKTOP:-unknown}"
+log "    $PRETTY_NAME, session: ${XDG_SESSION_TYPE:-unknown}, desktop: ${XDG_CURRENT_DESKTOP:-unknown}"
 if [[ "${ID:-}" != "ubuntu" || ! "${VERSION_ID:-}" =~ ^(24\.04|26\.04)$ ]]; then
-    echo "    TARS is tested on Ubuntu 24.04 and 26.04. This isn't one of them, so it may not work."
+    log "    TARS is tested on Ubuntu 24.04 and 26.04. This isn't one of them, so it may not work."
     ask "    Continue anyway?" || exit 1
 fi
-[[ "${XDG_CURRENT_DESKTOP:-}" == *GNOME* ]] || echo "    TARS needs the GNOME desktop for window control; other desktops aren't supported."
+[[ "${XDG_CURRENT_DESKTOP:-}" == *GNOME* ]] || log "    TARS needs the GNOME desktop for window control; other desktops aren't supported."
 
 VERSION="${TARS_VERSION:-latest}"
 API="https://api.github.com/repos/$REPO/releases/latest"
@@ -86,50 +107,41 @@ WHL_URL="$(asset 'tars_agent-.*\.whl')"
 SUMS_URL="$(asset 'SHA256SUMS')"
 
 if [[ -n "$DEB_URL" && -n "$WHL_URL" ]]; then
-    echo "    release: $(basename "$WHL_URL")"
+    log "    release: $(basename "$WHL_URL")"
 else
-    echo "    no release found: installing the programs by name and the code from git (the main branch)."
+    log "    no release found: installing the programs by name and the code from git (the main branch)."
 fi
 
 say "Step 1 of 3: the system part (needs sudo)"
-echo "    installs the programs TARS uses (bubblewrap, tmux, tesseract, audio libraries, Node.js...),"
-echo "    the GNOME window extension, and the launcher. It does not start any service."
+log "    installs the programs TARS uses (bubblewrap, tmux, tesseract, audio libraries, Node.js...),"
+log "    the GNOME window extension, and the launcher. It does not start any service."
 if ask "    Install it?"; then
     if [[ -n "$DEB_URL" ]]; then
         run curl -fsSL "$DEB_URL" -o "$WORK/$(basename "$DEB_URL")"
         if [[ -n "$SUMS_URL" ]]; then
             run curl -fsSL "$SUMS_URL" -o "$WORK/SHA256SUMS"
-            [[ $DRY -eq 1 ]] || (cd "$WORK" && grep "$(basename "$DEB_URL")" SHA256SUMS | sha256sum -c -)
+            [[ $DRY -eq 1 ]] || (cd "$WORK" && grep "$(basename "$DEB_URL")" SHA256SUMS | sha256sum -c - >&2)
         fi
         run sudo apt-get update
         run sudo apt-get install -y "$WORK/$(basename "$DEB_URL")"
     else
         run sudo apt-get update
-        run sudo apt-get install -y python3.12 python3.12-venv pipx bubblewrap tmux tesseract-ocr poppler-utils \
+        run sudo apt-get install -y python3 python3-venv pipx bubblewrap tmux tesseract-ocr poppler-utils \
             wireplumber libnotify-bin libglib2.0-bin patch nodejs npm libportaudio2 libxcb-cursor0 libxkbcommon-x11-0 git
     fi
 else
-    echo "    skipped (TARS will tell you what is missing: tars doctor)"
+    log "    skipped (TARS will tell you what is missing: tars doctor)"
 fi
 
 say "Step 2 of 3: the assistant (for your user only; no sudo)"
-command -v pipx >/dev/null || [[ $DRY -eq 1 ]] || { echo "    pipx isn't installed; run: sudo apt install pipx" >&2; exit 1; }
-if PY="$(pick_python)"; then
-    echo "    using $PY ($("$PY" -c 'import sys; print(sys.version.split()[0])'))"
-elif [[ $DRY -eq 1 ]]; then
-    PY=python3.12
-    echo "    no supported Python found; would install python3.12 first"
-else
-    echo "    TARS needs Python 3.11, 3.12 or 3.13 (this computer's default is $(python3 -c 'import sys; print(sys.version.split()[0])'))."
-    ask "    Install python3.12 with apt (sudo)?" || { echo "    can't continue without it" >&2; exit 1; }
-    run sudo apt-get install -y python3.12 python3.12-venv
-    PY=python3.12
-fi
+command -v pipx >/dev/null || [[ $DRY -eq 1 ]] || { log "    pipx isn't installed; run: sudo apt install pipx"; exit 1; }
+PY="$(ensure_python)" || { log "    can't continue without a supported Python"; exit 1; }
+log "    using $PY"
 if [[ -n "$WHL_URL" ]]; then
     run curl -fsSL "$WHL_URL" -o "$WORK/$(basename "$WHL_URL")"
     if [[ -n "$SUMS_URL" ]]; then
         [[ -f "$WORK/SHA256SUMS" ]] || run curl -fsSL "$SUMS_URL" -o "$WORK/SHA256SUMS"
-        [[ $DRY -eq 1 ]] || (cd "$WORK" && grep "$(basename "$WHL_URL")" SHA256SUMS | sha256sum -c -)
+        [[ $DRY -eq 1 ]] || (cd "$WORK" && grep "$(basename "$WHL_URL")" SHA256SUMS | sha256sum -c - >&2)
     fi
     run pipx install --python "$PY" --force "$WORK/$(basename "$WHL_URL")"
 else
@@ -140,13 +152,13 @@ run pipx ensurepath
 say "Step 3 of 3: setup (downloads the models and asks before each step)"
 if ask "    Run 'tars setup' now?"; then
     if [[ $DRY -eq 1 ]]; then
-        echo "    \$ tars setup --dry-run"
+        log "    \$ tars setup --dry-run"
     else
         PATH="$HOME/.local/bin:$PATH" tars setup
     fi
 else
-    echo "    later, run:  tars setup"
+    log "    later, run:  tars setup"
 fi
 
 say "Done"
-echo "    Open a new terminal (so the PATH is updated), run: tars doctor, then: tars"
+log "    Open a new terminal (so the PATH is updated), run: tars doctor, then: tars"

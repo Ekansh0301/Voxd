@@ -134,8 +134,9 @@ def check_system() -> list[Check]:
             (
                 ""
                 if ok
-                else "TARS runs on Python 3.11 to 3.13 (the voice library doesn't install on 3.14): "
-                "pipx reinstall --python python3.12 tars-agent   (after: sudo apt install python3.12 python3.12-venv)"
+                else "TARS runs on Python 3.11 to 3.13 (the voice library doesn't install on 3.14, which stock "
+                "Ubuntu 26.04 has): run install.sh again, or: pipx install uv && uv python install 3.12 && "
+                'pipx reinstall --python "$(uv python find 3.12)" tars-agent'
             ),
         )
     )

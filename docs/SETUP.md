@@ -24,9 +24,10 @@ Then `tars doctor` (what is missing, with the fix for each) and `tars` to start.
 # 1. the system part: the programs TARS uses, the GNOME extension, the launcher (needs sudo)
 sudo apt install ./tars-system_*_all.deb          # from the release page; it pulls every dependency
 
-# 2. the assistant, for your user only. TARS runs on Python 3.11 to 3.13; Ubuntu 26.04's default
-#    python3 is 3.14, so name one (the system package above installs python3.12):
-pipx install --python python3.12 ./tars_agent-*.whl     # from the same release
+# 2. the assistant, for your user only. TARS runs on Python 3.11 to 3.13, but stock Ubuntu 26.04 has
+#    only 3.14, so get one without sudo (skip these two lines if you already have python3.12):
+pipx install uv && uv python install 3.12
+pipx install --python "$(uv python find 3.12)" ./tars_agent-*.whl     # from the same release
 
 # 3. everything else, step by step, asking before each
 tars setup --dry-run                               # what it would do; changes nothing
