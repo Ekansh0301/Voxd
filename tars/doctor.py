@@ -124,14 +124,19 @@ def check_system() -> list[Check]:
                 f"GNOME {GNOME_RANGE.start}-{GNOME_RANGE.stop - 1}",
             )
         )
-    ok = sys.version_info >= (3, 11)
+    ok = (3, 11) <= sys.version_info[:2] < (3, 14)
     out.append(
         Check(
             "System",
             "Python",
             "ok" if ok else "fail",
             sys.version.split()[0],
-            "" if ok else "TARS needs Python 3.11 or newer",
+            (
+                ""
+                if ok
+                else "TARS runs on Python 3.11 to 3.13 (the voice library doesn't install on 3.14): "
+                "pipx reinstall --python python3.12 tars-agent   (after: sudo apt install python3.12 python3.12-venv)"
+            ),
         )
     )
     return out

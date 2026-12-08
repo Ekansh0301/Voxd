@@ -7,7 +7,7 @@ name = "tars-agent"  # the command and the Python package are both `tars`
 version = "0.3.0"  # = the roadmap phase reached
 description = "TARS: a local, hands-free desktop agent for Ubuntu that runs on a 4 GB GPU"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.14"  # kokoro-onnx (the voice) does not install on 3.14 yet
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 authors = [{name = "TARS contributors"}]
@@ -16,6 +16,8 @@ classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
 ]
 dependencies = [
     "numpy>=2.0.2,<3",

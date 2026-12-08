@@ -25,6 +25,21 @@ for arg in "$@"; do
     esac
 done
 
+# TARS runs on Python 3.11 to 3.13 (the voice library doesn't install on 3.14, which Ubuntu 26.04 has
+# as its default python3), so pipx is told which Python to use instead of taking the system default.
+SUPPORTED_PYTHONS=(python3.12 python3.13 python3.11)
+pick_python() { # the first supported Python that can make virtual environments
+    local p
+    for p in "${SUPPORTED_PYTHONS[@]}"; do
+        if command -v "$p" >/dev/null 2>&1 && "$p" -c 'import venv, ensurepip' >/dev/null 2>&1; then
+            echo "$p"
+            return 0
+        fi
+    done
+    return 1
+}
+[[ "${TARS_INSTALL_SOURCE_ONLY:-}" == 1 ]] && return 0 2>/dev/null || true  # for tests: stop after the definitions
+
 say() { printf '\n==> %s\n' "$*"; }
 run() { # show a command, and run it unless this is a dry run
     printf '    $ %s\n' "$*"
@@ -90,7 +105,7 @@ if ask "    Install it?"; then
         run sudo apt-get install -y "$WORK/$(basename "$DEB_URL")"
     else
         run sudo apt-get update
-        run sudo apt-get install -y python3 python3-venv pipx bubblewrap tmux tesseract-ocr poppler-utils \
+        run sudo apt-get install -y python3.12 python3.12-venv pipx bubblewrap tmux tesseract-ocr poppler-utils \
             wireplumber libnotify-bin libglib2.0-bin patch nodejs npm libportaudio2 libxcb-cursor0 libxkbcommon-x11-0 git
     fi
 else
@@ -99,15 +114,26 @@ fi
 
 say "Step 2 of 3: the assistant (for your user only; no sudo)"
 command -v pipx >/dev/null || [[ $DRY -eq 1 ]] || { echo "    pipx isn't installed; run: sudo apt install pipx" >&2; exit 1; }
+if PY="$(pick_python)"; then
+    echo "    using $PY ($("$PY" -c 'import sys; print(sys.version.split()[0])'))"
+elif [[ $DRY -eq 1 ]]; then
+    PY=python3.12
+    echo "    no supported Python found; would install python3.12 first"
+else
+    echo "    TARS needs Python 3.11, 3.12 or 3.13 (this computer's default is $(python3 -c 'import sys; print(sys.version.split()[0])'))."
+    ask "    Install python3.12 with apt (sudo)?" || { echo "    can't continue without it" >&2; exit 1; }
+    run sudo apt-get install -y python3.12 python3.12-venv
+    PY=python3.12
+fi
 if [[ -n "$WHL_URL" ]]; then
     run curl -fsSL "$WHL_URL" -o "$WORK/$(basename "$WHL_URL")"
     if [[ -n "$SUMS_URL" ]]; then
         [[ -f "$WORK/SHA256SUMS" ]] || run curl -fsSL "$SUMS_URL" -o "$WORK/SHA256SUMS"
         [[ $DRY -eq 1 ]] || (cd "$WORK" && grep "$(basename "$WHL_URL")" SHA256SUMS | sha256sum -c -)
     fi
-    run pipx install --force "$WORK/$(basename "$WHL_URL")"
+    run pipx install --python "$PY" --force "$WORK/$(basename "$WHL_URL")"
 else
-    run pipx install --force "git+https://github.com/$REPO"
+    run pipx install --python "$PY" --force "git+https://github.com/$REPO"
 fi
 run pipx ensurepath
 

@@ -70,7 +70,10 @@ jobs:
           sudo apt-get install -y ./dist/tars-system_*_all.deb
       - name: Install the program with pipx, as a user would
         run: |
-          pipx install ./dist/tars_agent-*.whl
+          # the same choice install.sh makes: Ubuntu 26.04's default python3 is 3.14, which TARS doesn't support
+          PY="$(TARS_INSTALL_SOURCE_ONLY=1 bash -c '. ./install.sh; pick_python')"
+          echo "using $PY"
+          pipx install --python "$PY" ./dist/tars_agent-*.whl
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: The command works
         run: |

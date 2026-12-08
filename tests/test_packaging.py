@@ -29,7 +29,7 @@ def test_the_deb_carries_the_system_parts_and_depends_on_what_tars_runs(tmp_path
         "tesseract-ocr",
         "nodejs",
         "libportaudio2",
-        "python3 (>= 3.11)",
+        "python3.12 | python3.13 | python3.11",
     ):
         assert needed in info
     files = subprocess.run(
@@ -78,3 +78,56 @@ def test_the_installer_script_is_valid_and_asks_before_changing_the_system():
     assert subprocess.run(["bash", "-n", str(script)]).returncode == 0
     text = script.read_text()
     assert "sudo" in text and "read -r" in text  # it asks first
+
+
+# ── the Python TARS installs under (Ubuntu 26.04's default python3 is 3.14, which the voice library
+#    doesn't support) ──────────────────────────────────────────────────────────────────────────────
+def pick(tmp_path, available):
+    """What install.sh's pick_python chooses when only these pythons exist (fake ones that can make venvs)."""
+    for name in available:
+        exe = tmp_path / name
+        exe.write_text("#!/bin/sh\nexit 0\n")
+        exe.chmod(0o755)
+    out = subprocess.run(
+        [shutil.which("bash") or "bash", "-c", f". {ROOT / 'install.sh'}; pick_python"],
+        capture_output=True, text=True,
+        env={"PATH": str(tmp_path), "TARS_INSTALL_SOURCE_ONLY": "1"},  # only the fake pythons exist
+    )  # fmt: skip
+    return out.returncode, out.stdout.strip()
+
+
+def test_the_installer_picks_a_supported_python_in_order(tmp_path):
+    assert pick(tmp_path, ["python3.11", "python3.13"]) == (
+        0,
+        "python3.13",
+    )  # 3.12 first, then 3.13, then 3.11
+    sub = tmp_path / "b"
+    sub.mkdir()
+    assert pick(sub, ["python3.11"]) == (0, "python3.11")
+
+
+def test_the_installer_never_picks_python_3_14_or_the_system_default(tmp_path):
+    code, chosen = pick(tmp_path, ["python3", "python3.14"])  # what Ubuntu 26.04 has by default
+    assert code != 0 and chosen == ""  # so it installs python3.12 instead of using these
+
+
+def test_python_3_14_is_refused_up_front_and_in_the_package(tmp_path):
+    import tomllib
+
+    meta = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    assert meta["requires-python"] == ">=3.11,<3.14"
+    import build_deb
+
+    assert "python3.12 | python3.13 | python3.11" in ",".join(build_deb.DEPENDS)
+    assert "python3.12-venv" in ",".join(build_deb.DEPENDS)
+
+
+def test_doctor_explains_python_3_14(monkeypatch):
+    from tars import doctor
+
+    for version, status in (((3, 11, 18), "ok"), ((3, 13, 1), "ok"), ((3, 14, 4), "fail")):
+        monkeypatch.setattr(doctor.sys, "version_info", version + ("final", 0))
+        py = next(c for c in doctor.check_system() if c.name == "Python")
+        assert py.status == status
+        if status == "fail":
+            assert "pipx reinstall --python python3.12" in py.fix
