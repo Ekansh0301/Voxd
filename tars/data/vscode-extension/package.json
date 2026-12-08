@@ -9,5 +9,5 @@
   "categories": ["Other"],
   "activationEvents": ["onStartupFinished"],
   "main": "./extension.js",
-  "repository": { "type": "git", "url": "https://github.com/Ekansh0301/Voxd" }
+  "repository": { "type": "git", "url": "https://github.com/Ekansh0301/tars" }
 }

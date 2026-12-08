@@ -42,7 +42,7 @@ Not goals for the first release: other distributions, KDE, macOS or Windows, AMD
 | Python | venv on 3.11; `gen_llama_swap.sh` hard-codes `python3.11` | Ubuntu 26.04's own Python is 3.14; the dependency wheels are untested there |
 | Desktop | GNOME extension declares `shell-version: ["50"]`; Firefox is assumed to be the snap (geckodriver and profile paths); `ADP1` power supply; PipeWire `wpctl` | Ubuntu 24.04 (GNOME 46) is refused by the extension; deb Firefox, other power supply names |
 | Entry points | `scripts/*.sh`, `.venv` inside the repo, no console script | No `pip install` / `apt install`; every script assumes the repo layout |
-| Identity | author, repo URL (`Voxd`), `user_name`, test fixtures with personal names | Tidy-up only |
+| Identity | author, repo URL, `user_name`, test fixtures with personal names | Tidy-up only |
 | Licence | MIT, but `PyQt6` (GPL-3.0-only), `piper-tts` (GPL-3.0+), `phonemizer` (GPL-3+) and Kokoro's `espeak-ng` library (GPL) are dependencies | Distributing a bundle of these under MIT is not clean: see Decisions |
 
 ## Principles
@@ -164,6 +164,6 @@ tests/  evals/  bench/
    Kokoro's GPL parts can't simply be swapped), or relicense TARS under GPL-3.0 so the whole bundle is
    consistent. This should be settled before the first public release.
 2. **Packaging.** A then B as recommended, or only A.
-3. **Public name.** The GitHub repository is still called `Voxd`; renaming it to `tars` is outward-facing,
+3. **Public name.** The GitHub repository was renamed `tars` (done 2026-12-09); it was outward-facing,
    and the old URL would redirect.
 4. **First supported releases.** 24.04 and 26.04, or only 26.04 to start.

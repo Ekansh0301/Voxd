@@ -52,7 +52,7 @@ dev = [
 tars = "tars.cli:main"
 
 [project.urls]
-Repository = "https://github.com/Ekansh0301/Voxd"
+Repository = "https://github.com/Ekansh0301/tars"
 
 [tool.setuptools.packages.find]
 include = ["tars*"]
