@@ -9,7 +9,9 @@ temporary profile goes under ~/snap/firefox/common instead.
 
 import asyncio
 import json
+import os
 import re
+import shutil
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -19,8 +21,19 @@ import httpx
 
 from tars.agent.tools import Context, Denied, Registry, obj
 from tars.mcp.client import MCPServer
+from tars.paths import TARS_HOME
 
-TMP = Path.home() / "snap/firefox/common/tars-tmp"
+
+def _temp_dir() -> Path:
+    """Where the hidden Firefox keeps its temporary profile. Snap Firefox has a private /tmp it
+    can't share with its driver, so with the snap the folder must be inside ~/snap/firefox."""
+    exe = shutil.which("firefox")
+    if exe and os.path.realpath(exe).startswith("/snap/") or Path("/snap/firefox/current").exists():
+        return Path.home() / "snap/firefox/common/tars-tmp"
+    return TARS_HOME / "tmp"
+
+
+TMP = _temp_dir()
 IDLE_SECONDS = 300
 TEXT_JS = "() => ((document.querySelector('main, article') || document.body).innerText || '').slice(0, 8000)"
 RESULTS_JS = """() => [...document.querySelectorAll('.result')].slice(0, 8).map(r => ({
@@ -42,7 +55,7 @@ async def _browser() -> MCPServer:
             _server = MCPServer(
                 "firefox-bg", "npx",
                 ["-y", "@mozilla/firefox-devtools-mcp@0.10.4", "--headless", "--toolPreset", "basic"],
-                {"GECKODRIVER_CACHE_DIR": str(Path.home() / ".local/share/tars/opt/geckodriver"), "TMPDIR": str(TMP)},
+                {"GECKODRIVER_CACHE_DIR": str(TARS_HOME / "opt/geckodriver"), "TMPDIR": str(TMP)},
             )  # fmt: skip
             await _server.start()
     _touch()

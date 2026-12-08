@@ -23,7 +23,7 @@ from pathlib import Path
 
 from tars.agent.tools import Context, Denied, Registry, Tier, obj
 from tars.mcp.client import MCPServer
-from tars.paths import DATA
+from tars.paths import DATA, TARS_HOME
 from tars.perception.atspi import RISKY_WORDS
 
 INTERACTIVE = {"input", "textarea", "select", "button", "a", "link", "checkbox", "radio",
@@ -494,7 +494,7 @@ def connected() -> bool:
     return _firefox_listening() or not _normal_firefox_running()
 
 
-GECKODRIVER_DIR = Path.home() / ".local/share/tars/opt/geckodriver"  # see config/mcp.json
+GECKODRIVER_DIR = TARS_HOME / "opt/geckodriver"  # see tars/data/mcp.json
 SNAP_GECKODRIVER = Path("/snap/firefox/current/usr/lib/firefox/geckodriver")
 
 

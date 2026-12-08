@@ -126,3 +126,14 @@ def test_doctor_names_the_exact_command_for_a_missing_program(monkeypatch):
     monkeypatch.setattr(doctor.shutil, "which", lambda n: None if n == "bwrap" else "/usr/bin/" + n)
     bwrap = next(c for c in doctor.check_programs() if c.name == "bwrap")
     assert bwrap.status == "fail" and bwrap.fix == "sudo apt install bubblewrap"
+
+
+def test_doctor_checks_that_the_sandbox_really_starts(monkeypatch):
+    monkeypatch.setattr(doctor.shutil, "which", lambda n: "/usr/bin/" + n)
+    monkeypatch.setattr(
+        doctor, "sh", lambda cmd, timeout=8: (1, "bwrap: setting up uid map: Permission denied")
+    )
+    box = next(c for c in doctor.check_programs() if c.name == "sandbox")
+    assert box.status == "fail" and "user namespaces" in box.fix
+    monkeypatch.setattr(doctor, "sh", lambda cmd, timeout=8: (0, ""))
+    assert next(c for c in doctor.check_programs() if c.name == "sandbox").status == "ok"

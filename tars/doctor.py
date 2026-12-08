@@ -202,6 +202,21 @@ def check_programs() -> list[Check]:
             out.append(
                 Check("Programs", cmd, "fail", f"missing: {why}", f"sudo apt install {package}")
             )
+    if shutil.which("bwrap"):
+        code, text = sh(["bwrap", "--ro-bind", "/", "/", "--unshare-pid", "true"])
+        if code == 0:
+            out.append(Check("Programs", "sandbox", "ok", "bubblewrap can start a sandbox"))
+        else:
+            out.append(
+                Check(
+                    "Programs",
+                    "sandbox",
+                    "fail",
+                    f"bubblewrap can't start a sandbox: {text[:120]}",
+                    "Ubuntu limits user namespaces: sudo apt install --reinstall bubblewrap (it carries "
+                    "the AppArmor profile), or see docs/TROUBLESHOOTING.md",
+                )
+            )
     for mod, why in PYTHON_PACKAGES.items():
         found = importlib.util.find_spec(mod) is not None
         out.append(

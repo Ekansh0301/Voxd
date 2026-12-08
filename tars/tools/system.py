@@ -39,6 +39,15 @@ def _read(path: str) -> str | None:
         return None
 
 
+def on_ac() -> bool | None:
+    """True on mains power, False on battery, None if this computer has no mains supply entry.
+    The supply is called ADP1, AC, ACAD... so look for the one of type Mains."""
+    for supply in Path("/sys/class/power_supply").glob("*"):
+        if _read(f"{supply}/type") == "Mains":
+            return _read(f"{supply}/online") == "1"
+    return None
+
+
 def _battery() -> str | None:
     for bat in Path("/sys/class/power_supply").glob("BAT*"):
         cap, status = _read(f"{bat}/capacity"), _read(f"{bat}/status")
@@ -86,7 +95,7 @@ def system_info(ctx: Context) -> str:
     st = os.statvfs(ctx.home)
     free_disk, total_disk = st.f_bavail * st.f_frsize / 2**30, st.f_blocks * st.f_frsize / 2**30
     up_h = float(open("/proc/uptime").read().split()[0]) / 3600
-    ac = _read("/sys/class/power_supply/ADP1/online")
+    ac = on_ac()
     parts = [
         f"CPU {_cpu_percent():.0f}% busy",
         f"RAM {used:.1f} of {mem['MemTotal'] / 2**30:.1f} GB used",
@@ -94,7 +103,7 @@ def system_info(ctx: Context) -> str:
         *_temps(),
         _gpu(),
         _battery(),
-        ("on AC power" if ac == "1" else "on battery") if ac is not None else None,
+        ("on AC power" if ac else "on battery") if ac is not None else None,
         f"up {up_h:.1f} hours",
         f"top processes: {_top()}",
     ]
