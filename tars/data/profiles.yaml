@@ -1,0 +1,70 @@
+# Hardware profiles: what to run on which machine. `tars setup` picks one from what it detects
+# (`tars doctor` shows which); override with `tars setup --profile NAME`, or add your own profile
+# in ~/.config/tars/profiles.yaml (same format).
+#
+# measured: true means the numbers come from TARS's own benchmarks on that hardware (bench/);
+# false means a conservative estimate that still needs measuring on real hardware.
+#
+# llm.context is the model's context window in tokens (TARS budgets its prompt from it);
+# llm.gpu_layers 99 = everything on the GPU, 0 = CPU only. stt.device: cuda | cpu.
+
+profiles:
+  nvidia-4gb:
+    description: "NVIDIA GPU with about 4 GB (the reference machine: a GTX 1650 with 4 GB)"
+    measured: true
+    match: {vendor: nvidia, min_vram_mb: 3500, max_vram_mb: 6500}
+    backend: cuda
+    llm:
+      repo: unsloth/Qwen3.5-4B-GGUF
+      file: Qwen3.5-4B-Q4_K_M.gguf
+      mmproj: mmproj-F16.gguf       # lets TARS look at the screen; kept on the CPU to save VRAM
+      mmproj_on_gpu: false
+      context: 10240
+      gpu_layers: 99
+      ubatch: 256
+    stt: {model: small.en, device: cuda, compute_type: int8_float16}
+
+  nvidia-8gb:
+    description: "NVIDIA GPU with 6.5 GB or more"
+    measured: false
+    match: {vendor: nvidia, min_vram_mb: 6500}
+    backend: cuda
+    llm:
+      repo: unsloth/Qwen3.5-4B-GGUF
+      file: Qwen3.5-4B-Q4_K_M.gguf
+      mmproj: mmproj-F16.gguf
+      mmproj_on_gpu: true
+      context: 16384
+      gpu_layers: 99
+      ubatch: 512
+    stt: {model: small.en, device: cuda, compute_type: float16}
+
+  vulkan:
+    description: "AMD or Intel Arc GPU with 3.5 GB or more (Vulkan)"
+    measured: false
+    match: {vendor: [amd, intel], min_vram_mb: 3500}
+    backend: vulkan
+    llm:
+      repo: unsloth/Qwen3.5-4B-GGUF
+      file: Qwen3.5-4B-Q4_K_M.gguf
+      mmproj: mmproj-F16.gguf
+      mmproj_on_gpu: false
+      context: 10240
+      gpu_layers: 99
+      ubatch: 256
+    stt: {model: small.en, device: cpu, compute_type: int8}
+
+  cpu:
+    description: "no usable GPU: slower and less accurate, but it runs"
+    measured: false
+    match: {}
+    backend: cpu
+    llm:
+      repo: unsloth/Qwen3.5-2B-GGUF
+      file: Qwen3.5-2B-Q4_K_M.gguf
+      mmproj: null                  # no screen vision on this profile
+      mmproj_on_gpu: false
+      context: 8192
+      gpu_layers: 0
+      ubatch: 256
+    stt: {model: small.en, device: cpu, compute_type: int8}

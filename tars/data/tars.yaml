@@ -35,6 +35,8 @@ voice:
     kokoro_model: kokoro-v1.0.onnx
     piper_voice: en_US-lessac-medium   # fallback when Kokoro is unavailable
 
+profile: auto           # hardware profile (tars/data/profiles.yaml): auto, nvidia-4gb, nvidia-8gb, vulkan, cpu
+
 terminal: ""           # the terminal TARS opens (ghostty, gnome-terminal...); empty = your system's default
 
 packs:                 # app packs: tools for one app each, loaded when the app is installed

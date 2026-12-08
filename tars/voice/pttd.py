@@ -17,7 +17,7 @@ Other keystrokes are seen only inside this process and never leave it. It does
 not grab devices, so Right Ctrl keeps working as Ctrl everywhere.
 
 Standard library only (it runs on the system python, outside your venvs).
-Installed by scripts/install_pttd.sh, which copies it to a root-owned path and
+Installed by `tars setup` (tars/data/system/install-pttd.sh), which copies it to a root-owned path and
 starts it through systemd socket activation, so only your user can connect.
 """
 

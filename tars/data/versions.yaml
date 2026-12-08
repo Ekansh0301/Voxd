@@ -1,0 +1,20 @@
+# Versions `tars setup` downloads. Pinned, so an install today is the install that was tested.
+# Change them in your own ~/.config/tars/versions.yaml to try a newer build.
+
+llama_cpp:
+  repo: ggml-org/llama.cpp
+  tag: b13077
+  # the release file for each backend; {tag} is filled in
+  assets:
+    cpu: "llama-{tag}-bin-ubuntu-x64.tar.gz"
+    vulkan: "llama-{tag}-bin-ubuntu-vulkan-x64.tar.gz"
+    cuda: "llama-{tag}-bin-ubuntu-cuda-12.8-x64.tar.gz"
+
+llama_swap:
+  repo: mostlygeek/llama-swap
+  tag: v280
+  asset: "llama-swap_{number}_linux_amd64.tar.gz"   # {number} is the tag without the v
+
+# CUDA 12 runtime libraries, installed from NVIDIA's wheels into TARS's own Python environment, so
+# the system's CUDA version doesn't matter.
+cuda_wheels: ["nvidia-cudnn-cu12>=9,<10", "nvidia-cuda-runtime-cu12==12.8.90", "nvidia-cublas-cu12==12.8.4.1"]

@@ -48,7 +48,7 @@ async def _call(method: str, sig: str | None = None, body: tuple = ()):
     if reply.header.message_type.name == "error":
         raise NoExtension(
             "the TARS windows GNOME extension isn't running "
-            "(scripts/install_gnome_extension.sh, then log out and back in)"
+            "(run `tars setup`, then log out and back in once)"
         )
     return reply.body
 

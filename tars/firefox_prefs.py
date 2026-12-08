@@ -11,9 +11,9 @@ holds exactly the automation value (keeping a backup of prefs.js), and sets
 remote.prefs.recommended = false so remote control never applies them again.
 
 Firefox must be closed (it rewrites prefs.js when it quits).
-    python3 scripts/firefox_prefs_fix.py           # report and fix
-    python3 scripts/firefox_prefs_fix.py --check   # report only
-    python3 scripts/firefox_prefs_fix.py --restore-session   # also: next start restores tabs
+    python3 -m tars.firefox_prefs           # report and fix
+    python3 -m tars.firefox_prefs --check   # report only
+    python3 -m tars.firefox_prefs --restore-session   # also: next start restores tabs
 
 --restore-session sets Firefox's own one-time "restore my windows and tabs" flag (what its
 Restart uses), for when TARS reopens Firefox after it was closed for TARS's sake.

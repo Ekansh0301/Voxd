@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # Install (or remove) tars-pttd, the push-to-talk key watcher. Run it yourself:
 #
-#   sudo bash scripts/install_pttd.sh                    # Right Ctrl
-#   sudo bash scripts/install_pttd.sh KEY_RIGHTCTRL,BTN_SIDE   # + mouse side button
-#   sudo bash scripts/install_pttd.sh --uninstall
+#   sudo TARS_PKG=<the tars package folder> bash install-pttd.sh                 # Right Ctrl
+#   sudo TARS_PKG=... bash install-pttd.sh KEY_RIGHTCTRL,BTN_SIDE   # + mouse side button
+#   sudo TARS_PKG=... bash install-pttd.sh --uninstall
+# (`tars setup` runs this for you, after showing what it does.)
 #
 # What it does: copies tars/voice/pttd.py to a root-owned path (so nothing in
 # your home folder can swap the code that sees keyboard input), installs a
 # hardened systemd service + socket, and starts it. It does NOT add you to the
-# `input` group. Read tars/voice/pttd.py and deploy/tars-pttd.* first.
+# `input` group. Read tars/voice/pttd.py and tars/data/system/tars-pttd.* first.
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then echo "run with sudo"; exit 1; fi
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PKG="${TARS_PKG:?set TARS_PKG to the tars package folder}"
+SYS="$PKG/data/system"
 USER_NAME="${SUDO_USER:?run via sudo from your own account}"
 UNITS=/etc/systemd/system
 
@@ -28,9 +30,9 @@ fi
 TRIGGER="${1:-KEY_RIGHTCTRL}"
 [[ "$TRIGGER" =~ ^[A-Z_,]+$ ]] || { echo "bad trigger: $TRIGGER"; exit 1; }
 
-install -D -o root -g root -m 0755 "$REPO/tars/voice/pttd.py" /usr/local/lib/tars/tars-pttd.py
-sed "s|@USER@|$USER_NAME|g" "$REPO/deploy/tars-pttd.socket.in" > "$UNITS/tars-pttd.socket"
-sed "s|@TRIGGER@|$TRIGGER|g" "$REPO/deploy/tars-pttd.service.in" > "$UNITS/tars-pttd.service"
+install -D -o root -g root -m 0755 "$PKG/voice/pttd.py" /usr/local/lib/tars/tars-pttd.py
+sed "s|@USER@|$USER_NAME|g" "$SYS/tars-pttd.socket.in" > "$UNITS/tars-pttd.socket"
+sed "s|@TRIGGER@|$TRIGGER|g" "$SYS/tars-pttd.service.in" > "$UNITS/tars-pttd.service"
 systemctl daemon-reload
 systemctl enable --now tars-pttd.socket
 systemctl restart tars-pttd.service 2>/dev/null || true

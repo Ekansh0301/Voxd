@@ -32,7 +32,7 @@ async def ensure_llm(endpoint: str) -> subprocess.Popen | None:
     if await is_up(endpoint):
         return None
     if not SWAP_CONFIG.exists():
-        raise SystemExit("No LLM server: run `bash scripts/gen_llama_swap.sh` first.")
+        raise SystemExit("The model server isn't set up: run `tars setup` first.")
     listen = endpoint.split("//")[1].split("/")[0]
     log_file = open(TARS_HOME / "llama-swap.log", "w")
     proc = subprocess.Popen(

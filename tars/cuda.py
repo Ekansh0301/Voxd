@@ -28,9 +28,10 @@ def reexec_with_cuda_libs(module: str):
     if missing := missing_libs():
         # Without them neither the model server nor speech recognition can start, and
         # the errors they give are far from obvious.
-        sys.exit(f"TARS: CUDA 12 libraries missing from .venv ({', '.join(missing)}). "
-                 "Reinstall them: .venv/bin/pip install --no-deps 'nvidia-cudnn-cu12>=9,<10' "
-                 "nvidia-cuda-runtime-cu12==12.8.90 nvidia-cublas-cu12==12.8.4.1")  # fmt: skip
+        sys.exit(
+            f"TARS: CUDA 12 libraries missing from TARS's Python environment ({', '.join(missing)}). "
+            "Install them with: tars setup --only gpu-libs"
+        )
     current = [p for p in os.environ.get("LD_LIBRARY_PATH", "").split(":") if p]
     extra = [str(d) for d in LIB_DIRS if d.exists() and str(d) not in current]
     env = {

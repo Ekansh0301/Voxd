@@ -24,7 +24,7 @@ async def pttd_events(path: str) -> AsyncIterator[str]:
         except (FileNotFoundError, ConnectionRefusedError, PermissionError) as e:
             if not warned:
                 log.warning(f"tars-pttd not reachable at {path} ({e}); install it with "
-                            "`sudo bash scripts/install_pttd.sh`, or run with --ptt stdin")  # fmt: skip
+                            "`tars setup`, or run with --ptt stdin (Enter starts and stops)")  # fmt: skip
                 warned = True
         await asyncio.sleep(2)
 

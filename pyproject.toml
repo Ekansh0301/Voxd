@@ -46,6 +46,9 @@ dev = [
     "types-requests==2.33.0.20260408",
 ]
 
+[project.scripts]
+tars = "tars.cli:main"
+
 [project.urls]
 Repository = "https://github.com/Ekansh0301/Voxd"
 
@@ -53,7 +56,10 @@ Repository = "https://github.com/Ekansh0301/Voxd"
 include = ["tars*"]
 
 [tool.setuptools.package-data]
-tars = ["data/*", "ui/icon.svg", "ui/live2d/*.ts", "ui/live2d/*.html", "ui/live2d/*.mts", "ui/live2d/package.json"]
+tars = [
+    "data/*", "data/system/*", "data/gnome-extension/*/*", "data/vscode-extension/*",
+    "ui/icon.svg", "ui/live2d/*.ts", "ui/live2d/*.html", "ui/live2d/*.mts", "ui/live2d/package.json",
+]
 
 [tool.black]
 line-length = 100
