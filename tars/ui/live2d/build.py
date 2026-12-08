@@ -82,6 +82,23 @@ def patch(src: str, name: str) -> str:
     return src
 
 
+def unpack(sdk_zip: Path, model_zip: Path) -> Path:
+    """Unpack the Cubism SDK for Web and the Mao sample, which Live2D's licence says you must
+    download yourself. Returns the SDK folder."""
+    import zipfile
+
+    opt = TARS_HOME / "opt"
+    with zipfile.ZipFile(sdk_zip) as z:
+        z.extractall(opt)
+    model = AVATAR / "models" / "mao_pro"
+    model.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(model_zip) as z:
+        z.extractall(
+            model, [n for n in z.namelist() if n.startswith("runtime/") or n == "ReadMe.txt"]
+        )
+    return opt / sdk_zip.stem
+
+
 def main():
     demo = SDK / "Samples" / "TypeScript" / "Demo" / "src"
     core = SDK / "Core" / "live2dcubismcore.min.js"

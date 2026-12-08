@@ -5,10 +5,13 @@ tars setup              install what is missing: models, server, services, permi
 tars doctor             check everything and print the fix for each problem
 tars apps list|add|remove      what TARS can open and drive, and your own apps
 tars sites list|add|block|allow|remove   which websites TARS may use, and how far
+tars avatar status|build   the optional Live2D character
 tars version
 """
 
 import argparse
+import importlib
+import importlib.util
 import os
 import shutil
 import sys
@@ -165,6 +168,41 @@ def cmd_sites(args: argparse.Namespace) -> int:
     return 0
 
 
+# ── avatar ──────────────────────────────────────────────────────────────────
+def cmd_avatar(args: argparse.Namespace) -> int:
+    from tars.ui import assets
+
+    if args.action == "status":
+        has_web = importlib.util.find_spec("PyQt6.QtWebEngineWidgets") is not None
+        _out(
+            "Live2D avatar: "
+            + ("built" if assets.live2d_built() else "not built")
+            + "; web engine: "
+            + ("installed" if has_web else "not installed")
+            + "\nWithout it TARS shows its built-in orb."
+        )
+        return 0
+    downloads = Path.home() / "Downloads"
+    sdks = sorted(downloads.glob("CubismSdkForWeb-5-r.*.zip"), key=lambda p: p.stat().st_mtime)
+    sdk = Path(args.sdk) if args.sdk else (sdks[-1] if sdks else None)
+    model = Path(args.model) if args.model else downloads / "mao_en.zip"
+    if not sdk or not sdk.exists() or not model.exists():
+        sys.exit("Live2D's licence means you download two files yourself and accept their terms:\n"
+                 "  the Cubism SDK for Web: https://www.live2d.com/en/sdk/download/web/\n"
+                 "  the Mao sample model:   https://www.live2d.com/en/learn/sample/\n"
+                 "Put both zips in ~/Downloads (or pass --sdk and --model), then run this again. "
+                 "See docs/AVATAR.md.")  # fmt: skip
+    if importlib.util.find_spec("PyQt6.QtWebEngineWidgets") is None:
+        sys.exit("The avatar window needs the web engine: pipx inject tars PyQt6-WebEngine "
+                 "(or pip install 'tars[avatar]'), then run this again.")  # fmt: skip
+    from tars.ui.live2d import build
+
+    os.environ["TARS_CUBISM_SDK"] = str(build.unpack(sdk, model))
+    importlib.reload(build)  # it reads the SDK folder when imported
+    build.main()
+    return 0
+
+
 # ── setup / version ─────────────────────────────────────────────────────────
 def cmd_setup(args: argparse.Namespace) -> int:
     from tars.setup import run
@@ -221,6 +259,14 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--alias", action="append")
     p.add_argument("--as", dest="as_name", help="the short name for a new site")
     p.set_defaults(run=cmd_sites)
+
+    p = sub.add_parser(
+        "avatar", help="the Live2D character (optional; the built-in orb is the default)"
+    )
+    p.add_argument("action", choices=["status", "build"])
+    p.add_argument("--sdk", help="the Cubism SDK for Web zip (default: the newest in ~/Downloads)")
+    p.add_argument("--model", help="the Mao sample zip (default: ~/Downloads/mao_en.zip)")
+    p.set_defaults(run=cmd_avatar)
 
     p = sub.add_parser("version", help="print the version")
     p.set_defaults(run=cmd_version)

@@ -28,12 +28,13 @@ dependencies = [
     "kokoro-onnx==0.6.1",
     "websockets==15.0.1",
     "PyQt6==6.11.0",
-    "PyQt6-WebEngine==6.11.0",
     "jeepney==0.9.0",
     "Pillow==12.3.0",  # screenshots: OCR, vision, screen checks
 ]
 
 [project.optional-dependencies]
+# the Live2D character (docs/AVATAR.md); without it TARS shows its built-in orb
+avatar = ["PyQt6-WebEngine==6.11.0"]
 bench = ["nvidia-ml-py", "jiwer"]
 # CUDA 12 runtime, cuBLAS and cuDNN for llama.cpp and GPU Whisper, independent of the
 # system's CUDA (tars/cuda.py). setup.sh installs them with --no-deps.

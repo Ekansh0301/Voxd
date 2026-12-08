@@ -9,35 +9,22 @@ their position. Drag it with the left mouse button; right-click for options.
 Under the avatar: subtitles (what you said, what TARS is saying) and a box to
 type to TARS instead of talking. A TARS icon in the top bar has the same menu.
 
-The page is served through a private tars:// scheme instead of file:// (whose
-URLs Chromium's fetch() refuses), so no network port is opened for it:
-  tars://app/...     the built avatar app  (~/.local/share/tars/avatar/app)
-  tars://avatar/...  Cubism Core + model    (~/.local/share/tars/avatar)
+The face is a built-in animated orb, or the Live2D character when that has been built
+(tars/ui/live2d_view.py; docs/AVATAR.md).
 """
 
 import argparse
-import mimetypes
 import os
 import signal
 import sys
 from pathlib import Path
-from urllib.parse import quote
 
 os.environ.setdefault("QT_QPA_PLATFORM", "xcb")  # XWayland: always-on-top + positioning
 
 import json
 
-from PyQt6.QtCore import QBuffer, QByteArray, QEvent, QObject, QPoint, Qt, QTimer, QUrl
+from PyQt6.QtCore import QEvent, QObject, QPoint, Qt, QTimer, QUrl
 from PyQt6.QtGui import QAction, QColor, QFont, QIcon, QPainter, QPen
-from PyQt6.QtWebEngineCore import (
-    QWebEnginePage,
-    QWebEngineProfile,
-    QWebEngineSettings,
-    QWebEngineUrlRequestJob,
-    QWebEngineUrlScheme,
-    QWebEngineUrlSchemeHandler,
-)
-from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWebSockets import QWebSocket
 from PyQt6.QtWidgets import (
     QApplication,
@@ -49,60 +36,19 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from tars import TARS_HOME
+from tars.ui.assets import ROOTS, live2d_built, resolve_asset  # noqa: F401  (resolve_asset: tests)
+from tars.ui.orb import OrbWidget
 
-AVATAR = TARS_HOME / "avatar"
-ROOTS = {"app": AVATAR / "app", "avatar": AVATAR}
-SCHEME = b"tars"
+try:  # the Live2D page needs PyQt6-WebEngine, which is an optional extra
+    from tars.ui import live2d_view
+except ImportError:
+    live2d_view = None  # type: ignore[assignment]
 
-
-def register_scheme():
-    """Must run before QApplication exists."""
-    s = QWebEngineUrlScheme(SCHEME)
-    s.setSyntax(QWebEngineUrlScheme.Syntax.Host)
-    F = QWebEngineUrlScheme.Flag
-    s.setFlags(F.SecureScheme | F.LocalAccessAllowed | F.CorsEnabled | F.FetchApiAllowed)
-    QWebEngineUrlScheme.registerScheme(s)
-
-
-def resolve_asset(
-    host: str, path: str, roots: dict[str, Path] = ROOTS, base: Path = TARS_HOME
-) -> Path | None:
-    """File for tars://<host>/<path>, or None if unknown or outside TARS's data dir."""
-    root = roots.get(host)
-    if root is None:
-        return None
-    target = (root / path.lstrip("/")).resolve()
-    # resolve() follows the model symlink, which also points inside the data dir
-    if not target.is_relative_to(base.resolve()) or not target.is_file():
-        return None
-    return target
-
-
-class FileScheme(QWebEngineUrlSchemeHandler):
-    """Serves files under ROOTS; anything outside them is refused."""
-
-    def requestStarted(self, job: QWebEngineUrlRequestJob | None):
-        if job is None:
-            return
-        url = job.requestUrl()
-        path = resolve_asset(url.host(), url.path())
-        if path is None:
-            job.fail(QWebEngineUrlRequestJob.Error.UrlNotFound)
-            return
-        mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-        buf = QBuffer(parent=job)
-        buf.setData(QByteArray(path.read_bytes()))
-        job.reply(mime.encode(), buf)
-
-
-class Page(QWebEnginePage):
-    """Prints page console messages with their source location."""
-
-    def javaScriptConsoleMessage(self, level, message, line, source):
-        print(
-            f"js [{Path(QUrl(source).path()).name}:{line}] {message}", file=sys.stderr, flush=True
-        )
+WINDOW_FLAGS = (
+    Qt.WindowType.FramelessWindowHint
+    | Qt.WindowType.WindowStaysOnTopHint
+    | Qt.WindowType.Tool  # no taskbar entry
+)
 
 
 class ControlBorder(QWidget):
@@ -174,46 +120,29 @@ def main():
     ap.add_argument("--size", default="320x420", help="window WIDTHxHEIGHT")
     ap.add_argument("--zoom", type=float, default=2.2, help="1 = full body; larger = closer")
     ap.add_argument("--y", type=float, default=-1.1, help="vertical offset of the model")
+    ap.add_argument("--orb", action="store_true", help="use the built-in orb even if Live2D is built")
     ap.add_argument("--snapshot", help="testing: save PNGs of the window to this prefix")
     ap.add_argument("--snapshot-at", default="6,9,12,15", help="seconds after start")
     args = ap.parse_args()
     if not args.ws:
         sys.exit("no avatar bus: start TARS with `tars` (or pass --ws)")
-    if not (ROOTS["app"] / "index.html").exists():
-        sys.exit("avatar app not built: run `.venv/bin/python -m tars.ui.live2d.build`")
-
-    register_scheme()
+    use_live2d = live2d_view is not None and live2d_built() and not args.orb
+    if use_live2d:
+        live2d_view.register_scheme()
     app = QApplication(sys.argv)
     app.setApplicationName("TARS")
     app.setDesktopFileName("org.tars.TARS")  # GNOME shows TARS's icon for its windows
-    handler = FileScheme()
-    QWebEngineProfile.defaultProfile().installUrlSchemeHandler(SCHEME, handler)
-
-    view = QWebEngineView()
-    view.setPage(Page(view))
-    view.setWindowTitle("TARS")
-    view.setWindowFlags(
-        Qt.WindowType.FramelessWindowHint
-        | Qt.WindowType.WindowStaysOnTopHint
-        | Qt.WindowType.Tool  # no taskbar entry
-    )
-    view.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-    view.page().setBackgroundColor(QColor(0, 0, 0, 0))
-    s = view.settings()
-    s.setAttribute(QWebEngineSettings.WebAttribute.WebGLEnabled, True)
-    s.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
-
     w, h = (int(x) for x in args.size.split("x"))
-    view.setFixedSize(w, h)
-    view.load(
-        QUrl(f"tars://app/index.html?ws={quote(args.ws, safe='')}&zoom={args.zoom}&y={args.y}")
-    )
+    if use_live2d:
+        view = live2d_view.make_view(args.ws, w, h, args.zoom, args.y)
+    else:
+        view = OrbWidget(w, 200)  # no model to show: the built-in orb
+    view.setWindowTitle("TARS")
 
     # The window: avatar, then subtitles, then the text box.
     win = QWidget()
     win.setWindowTitle("TARS")
-    win.setWindowFlags(view.windowFlags())
-    view.setWindowFlags(Qt.WindowType.Widget)
+    win.setWindowFlags(WINDOW_FLAGS)
     win.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
     layout = QVBoxLayout(win)
     layout.setContentsMargins(0, 0, 0, 0)
@@ -329,8 +258,12 @@ def main():
             show_caption()
         elif msg.get("type") == "control":
             border.setVisible(bool(msg.get("on")))
+        elif msg.get("type") == "mouth" and isinstance(view, OrbWidget):
+            view.set_mouth(float(msg.get("v", 0)))
         elif msg.get("type") == "state":
             state = msg.get("state", "")
+            if isinstance(view, OrbWidget):
+                view.set_state(state, msg.get("note", ""))
             tray.setToolTip(f"TARS: {state}")
             if state == "idle" and caption.isVisible():
                 hide_timer.start()  # fade out a while after it finishes talking
@@ -400,9 +333,12 @@ def main():
     win.show()
     drag = DragFilter(win)
     # The page renders into a child widget that only exists after loading starts.
-    view.loadFinished.connect(
-        lambda _ok: view.focusProxy() and view.focusProxy().installEventFilter(drag)
-    )
+    if use_live2d:
+        view.loadFinished.connect(
+            lambda _ok: view.focusProxy() and view.focusProxy().installEventFilter(drag)
+        )
+    else:
+        view.installEventFilter(drag)
     sys.exit(app.exec())
 
 

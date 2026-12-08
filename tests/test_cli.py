@@ -137,3 +137,34 @@ def test_doctor_checks_that_the_sandbox_really_starts(monkeypatch):
     assert box.status == "fail" and "user namespaces" in box.fix
     monkeypatch.setattr(doctor, "sh", lambda cmd, timeout=8: (0, ""))
     assert next(c for c in doctor.check_programs() if c.name == "sandbox").status == "ok"
+
+
+def test_avatar_build_says_what_to_download_when_the_files_are_missing(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setattr(cli.Path, "home", classmethod(lambda cls: tmp_path))
+    with pytest.raises(SystemExit) as e:
+        run("avatar", "build")
+    assert "download two files yourself" in str(e.value) and "live2d.com" in str(e.value)
+    assert run("avatar", "status") == 0 and "built-in orb" in capsys.readouterr().out
+
+
+def test_unpacking_the_live2d_downloads(tmp_path, monkeypatch):
+    import zipfile
+
+    from tars.ui.live2d import build
+
+    monkeypatch.setattr(build, "TARS_HOME", tmp_path / "home")
+    monkeypatch.setattr(build, "AVATAR", tmp_path / "home" / "avatar")
+    sdk, mao = tmp_path / "CubismSdkForWeb-5-r.9.zip", tmp_path / "mao_en.zip"
+    with zipfile.ZipFile(sdk, "w") as z:
+        z.writestr("CubismSdkForWeb-5-r.9/Core/live2dcubismcore.min.js", "//")
+    with zipfile.ZipFile(mao, "w") as z:
+        z.writestr("runtime/mao_pro.model3.json", "{}")
+        z.writestr("preview/big.png", "x")
+    folder = build.unpack(sdk, mao)
+    assert (folder / "Core" / "live2dcubismcore.min.js").exists()
+    assert (tmp_path / "home/avatar/models/mao_pro/runtime/mao_pro.model3.json").exists()
+    assert not (
+        tmp_path / "home/avatar/models/mao_pro/preview"
+    ).exists()  # only what the build needs

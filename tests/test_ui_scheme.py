@@ -1,8 +1,6 @@
 import pytest
 
-pytest.importorskip("PyQt6.QtWebEngineCore")
-
-from tars.ui.__main__ import resolve_asset  # noqa: E402
+from tars.ui.assets import resolve_asset  # noqa: E402
 
 
 @pytest.fixture
