@@ -70,7 +70,7 @@ async def main():
             return True
 
         ctx = Context(desktop=True, approve=yes)
-        system = system_prompt(cfg, can_act=True, sites=["ChatGPT", "GitHub", "YouTube"])
+        system = system_prompt(cfg, sites=["ChatGPT", "GitHub", "YouTube"])
         rows = []
 
         async def run(request: str, check) -> dict:

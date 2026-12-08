@@ -118,7 +118,7 @@ async def main():
             msgs = [
                 {
                     "role": "system",
-                    "content": system_prompt(cfg, can_act=True, sites=["ChatGPT", "YouTube"]),
+                    "content": system_prompt(cfg, sites=["ChatGPT", "YouTube"]),
                 },
                 {"role": "user", "content": stamp("Explain the error on my screen.")},
             ]

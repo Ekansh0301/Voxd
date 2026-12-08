@@ -310,7 +310,7 @@ class VoiceService:
     @property
     def system(self) -> str:
         """Same text every turn unless a personality setting changes (cache-friendly)."""
-        return system_prompt(self.cfg, can_act=True, sites=self.site_names)
+        return system_prompt(self.cfg, sites=self.site_names)
 
     def _narration(self, name: str, args: dict) -> str | None:
         if name in ("open_url", "open_app"):

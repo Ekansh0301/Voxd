@@ -1,6 +1,6 @@
 # Status
 
-Where TARS stands against the roadmap in [PLAN.md](PLAN.md) §16. Updated 2026-10-23.
+Where TARS stands against the roadmap in [PLAN.md](PLAN.md) §16. Updated 2026-12-08.
 
 | Phase | | |
 |---|---|---|
@@ -110,6 +110,21 @@ Where TARS stands against the roadmap in [PLAN.md](PLAN.md) §16. Updated 2026-1
 - **Repo:** v1 prototype removed (tag `v1-prototype`), benchmark-only models opt-in,
   published on GitHub `main` with CI on Ubuntu 26.04.
 - Agent eval 50/51 everyday, 7/7 safety (2026-10-12).
+
+## Clean-up pass (2026-12-08)
+
+- **Shell policy:** a global flag no longer hides the subcommand (`systemctl --user stop x` was
+  classified read-only because `--user` was the first argument). `git branch/tag/remote`, `ip`
+  and `env <program>` count as read-only only as plain listings. A `|` inside quotes
+  (`grep "a|b" f`) used to crash the classifier; pipelines are now split quote-aware.
+  The read-only sandbox couldn't reach the user bus anyway, so this was defence in depth.
+- **Code and docs:** `click_on_screen` lost an unreachable `button` parameter; the Spotube
+  docstring now describes what the code does; test counts, dates and the priming time corrected.
+  Unit tests: 290.
+- **Dead code removed:** `vram_usable_mib`, `Keyboard.scroll`, `keyboard.forget`, `SiteRegistry.hotwords`,
+  two unused constants, an eval helper, and `system_prompt`'s `can_act` and `facts` parameters (the prompt
+  text is unchanged, so the prompt cache is unaffected). Kept on purpose: `tars/text_chunks.py`, waiting on the
+  AI Humanize decision in [TODO.md](TODO.md).
 
 ## Waiting on you
 

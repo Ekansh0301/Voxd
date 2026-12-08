@@ -129,6 +129,3 @@ class SiteRegistry:
             return sounds[_phon(q)]
         close = difflib.get_close_matches(q, list(names), n=1, cutoff=cutoff)
         return names[close[0]] if close else None
-
-    def hotwords(self) -> list[str]:
-        return sorted({a for s in self.sites.values() for a in s.aliases if " " not in a})

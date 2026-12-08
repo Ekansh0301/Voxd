@@ -39,7 +39,6 @@ SPECIAL = {
     "meta": 0xFFEB, "win": 0xFFEB,
     **{f"f{i}": 0xFFBE + i - 1 for i in range(1, 13)},
 }  # fmt: skip
-MODIFIERS = {0xFFE3, 0xFFE1, 0xFFE9, 0xFFEB}
 
 
 class InputError(Exception):
@@ -228,10 +227,6 @@ class Keyboard:
             self._held_buttons.discard(BUTTONS[button])
             await asyncio.sleep(0.06)
 
-    async def scroll(self, steps: int) -> None:
-        """Wheel steps: positive = down."""
-        await self._pointer("NotifyPointerAxisDiscrete", "ui", (0, int(steps)))
-
     async def combo(self, combo: str) -> None:
         await self.tap(parse_combo(combo))
 
@@ -239,11 +234,6 @@ class Keyboard:
         for ch in text:
             await self.tap([keysym(ch)])
             await asyncio.sleep(delay)
-
-
-def forget() -> None:
-    """Drop the saved approval; the next session asks again."""
-    TOKEN_FILE.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":  # one-time approval: python -m tars.perception.keyboard

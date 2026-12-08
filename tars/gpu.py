@@ -37,14 +37,6 @@ def vram_used_mib() -> int:
     return int(_mem().used // (1024 * 1024))
 
 
-def vram_usable_mib() -> int:
-    """Total minus the driver reservation: the most models can ever use (3714 MiB here)."""
-    if _HANDLE is None:
-        return _smi("memory.total") - _smi("memory.reserved")
-    m = _mem()
-    return int((m.total - m.reserved) // (1024 * 1024))
-
-
 def vram_total_mib() -> int:
     if _HANDLE is None:
         return _smi("memory.total")

@@ -87,10 +87,6 @@ def volume() -> float:
     return float(m.group(1)) if m else -1.0
 
 
-def tmux_exists(name: str) -> bool:
-    return subprocess.run(["tmux", "has-session", "-t", name], capture_output=True).returncode == 0
-
-
 STATE: dict = {}
 
 
@@ -270,9 +266,7 @@ async def main():
 
     ctx = Context(desktop=True, approve=yes)
     STATE.update(reg=reg, ctx=ctx)
-    system = system_prompt(
-        cfg, can_act=True, sites=["Outlook", "YouTube", "GitHub", "ChatGPT", "Gemini"]
-    )
+    system = system_prompt(cfg, sites=["Outlook", "YouTube", "GitHub", "ChatGPT", "Gemini"])
     rows = []
     try:
         for task in [t for t in tasks() if args.k in t.name]:

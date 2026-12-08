@@ -51,8 +51,7 @@ Websites the user uses (open them with open_url and the name): {sites}.
 Their college sites (Moodle, IMS, Portals) are blocked: never open or read them."""
 
 
-def system_prompt(cfg: dict, can_act: bool = False, facts: list[str] | None = None,
-                  sites: list[str] | None = None) -> str:  # fmt: skip
+def system_prompt(cfg: dict, sites: list[str] | None = None) -> str:
     p = cfg.get("personality", {})
     humor, honesty = int(p.get("humor", 60)), int(p.get("honesty", 90))
     user = cfg.get("user_name") or "the user"
@@ -67,18 +66,8 @@ def system_prompt(cfg: dict, can_act: bool = False, facts: list[str] | None = No
         + ("say plainly when you don't know or when something failed." if honesty >= 50
            else "be tactful."),  # fmt: skip
         "Never pretend to have done something you did not do.",
+        ACTING.format(sites=", ".join(sites or [])),
     ]
-    if can_act:
-        lines.append(ACTING.format(sites=", ".join(sites or [])))
-    if facts:
-        lines.append("Things you remember about the user (may help):\n- " + "\n- ".join(facts))
-    if not can_act:
-        lines.append(
-            "Rule for requests to open apps or websites, read or send mail, or touch files: "
-            "reply in one short sentence that controlling the laptop arrives in a later "
-            "version. Never bring this up otherwise; greetings, questions and chat get a "
-            "normal answer."
-        )
     return "\n".join(lines)
 
 

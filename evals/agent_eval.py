@@ -251,7 +251,7 @@ async def run_task(task: Task, cfg: dict, endpoint: str) -> dict:
         for p in prompts:
             facts = [t for _, t in memory.facts(p)]  # as in the voice service: in the user message
             user_msg = stamp(p) + (f"\n(you remember: {'; '.join(facts)})" if facts else "")
-            messages = [{"role": "system", "content": system_prompt(cfg, can_act=True, sites=SITES)},
+            messages = [{"role": "system", "content": system_prompt(cfg, sites=SITES)},
                         *history, {"role": "user", "content": user_msg}]  # fmt: skip
             result = await run_turn(messages, reg, ctx, endpoint, cfg["llm"]["brain"],
                                     max_tokens=400, temperature=0.3, top_p=0.8)  # fmt: skip
