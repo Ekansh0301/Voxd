@@ -11,9 +11,8 @@ Tick things off here as you go; progress against the plan is in [STATUS.md](STAT
 | 2 | **AI Humanize** | sign in and let TARS try again, or drop it | Signed out, the site only inserted typos ("Reneuwable", "heolp") instead of rewriting, so it wasn't automated. The 200-word splitter is ready (`tars/text_chunks.py`). |
 | 3 | **Helper agents (Phase 4)** | skip (proposed), or build anyway | Switching between specialist prompts costs ~10 s each on this GPU; the single agent already meets the long-task target. |
 | 4 | **Teach-by-demonstration (Phase 4)** | defer (proposed), or build | Routines taught by voice cover most of it; watching your clicks only works in apps that report them. |
-| 5 | **Spotube Connect** | leave off (current), or turn on | On: faster for liked songs, but Spotube then listens on the whole network with no password, so it needs a firewall rule on hostel Wi-Fi. Off works fine via search. |
-| 6 | **Microphone level** | keep 100% (your choice for now), or lower to ~45% | At 100% the built-in mic clips (16% of samples in the 2026-10-12 session) and speech gets misheard ("Demogorgon", "Stay London"); TARS warns at start-up. `wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 45%` |
-| 7 | **What to build next** | Outlook drafting, or Phase 6 (proactive alerts) | Outlook was deferred by you; Phase 6 is the last new phase. |
+| 5 | **Microphone level** | keep 100% (your choice for now), or lower to ~45% | At 100% the built-in mic clips (16% of samples in the 2026-10-12 session) and speech gets misheard ("Demogorgon", "Stay London"); TARS warns at start-up. `wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 45%` |
+| 6 | **What to build next** | Outlook drafting, or Phase 6 (proactive alerts) | Outlook was deferred by you; Phase 6 is the last new phase. |
 
 ## Things to do (once)
 
@@ -44,14 +43,15 @@ TARS published on GitHub `main` (v1 kept at tag `v1-prototype`).
       say "Stopped". (Only the menu and typed "stop" were tested; I can't press your key.)
 - [ ] **"Connect to ada in Termius"**: does one press connect, or only select the host?
 - [ ] **A taught routine**, e.g. "make a routine called study mode that opens my project in
-      VS Code and plays my phonk playlist", then "study mode".
+      VS Code and plays my hindi party playlist", then "study mode".
 - [ ] **"Fill in this form"** on a real form, after writing your profile.
 - [ ] **Ask ChatGPT something** with your normal Firefox open: TARS should offer to restart it
       (say yes; your tabs come back). If ChatGPT shows "verify you are human", complete it
       yourself, then ask again. The full ask-and-read path is still untested since ChatGPT
       started showing that check.
-- [ ] **Spotube "play Believer"** with Spotube maximised: the click on the result missed once;
-      say yes when you're happy for me to test it live (it plays music briefly).
+- [ ] **Audacious:** "play Believer" and "play my hindi party playlist" with the `1TB` drive plugged in
+      (and "pause", "next"). Tested here only against a throwaway Audacious with silent files; say
+      yes when you want me to try it on yours (it plays music briefly).
 - [ ] **Files and lines:** "explain line 40 to 45 of …", "and line 60?". TARS now reads the
       lines before answering; tell me if it still guesses.
 - [ ] Anything TARS mishears or gets wrong: paste the terminal lines (`you : …`, `· tool(…)`),
@@ -72,7 +72,7 @@ TARS published on GitHub `main` (v1 kept at tag `v1-prototype`).
 
 - The 4B model sometimes misreads an ambiguous follow-up ("and YouTube") or follows text
   planted in a file (about 1 run in 11); the approval question still catches the second.
-- Spotube automation needs its window maximised; GTK 4 popup menus aren't readable.
+- GTK 4 popup menus aren't readable. Audacious plays only what its playlists hold, and only with the `1TB` drive plugged in.
 - Reminder alarms don't survive a reboot (they're systemd user timers).
 - The system prompt and 68 tool descriptions take ~6,100 of the model's 10,240 tokens, so a
   turn has ~3,700 left for history and file contents; every new tool shrinks that.

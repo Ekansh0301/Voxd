@@ -34,6 +34,9 @@ class App:
     purpose: str = ""
     access: str = "full"
     handles: list[str] = field(default_factory=list)
+    playlists: dict[str, list[str]] = field(
+        default_factory=dict
+    )  # audacious: playlist -> spoken names
     notes: str = ""
 
 

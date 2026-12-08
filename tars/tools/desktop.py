@@ -154,7 +154,7 @@ def set_volume(ctx: Context, level: int | None = None, change: int | None = None
 
 
 def media_control(ctx: Context, action: str) -> str:
-    """MPRIS over D-Bus (Firefox/YouTube, Spotify, VLC... all expose it)."""
+    """MPRIS over D-Bus (Firefox/YouTube, Audacious, VLC... all expose it)."""
     method = {"play": "Play", "pause": "Pause", "toggle": "PlayPause", "next": "Next",
               "previous": "Previous", "stop": "Stop"}.get(action)  # fmt: skip
     if not method:

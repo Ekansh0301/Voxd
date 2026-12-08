@@ -22,7 +22,7 @@ class NoExtension(Exception):
 class Window:
     id: int
     title: str
-    app: str  # desktop file id, e.g. "spotube.desktop"
+    app: str  # desktop file id, e.g. "audacious.desktop"
     wm_class: str
     pid: int
     focused: bool
@@ -69,7 +69,7 @@ WINDOW_ALIASES = {"vscode": "code", "visualstudiocode": "code", "terminal": "gho
 
 
 def find(query: str, wins: list[Window]) -> Window | None:
-    """Best window for 'spotube', 'super productivity', 'firefox outlook', ..."""
+    """Best window for 'audacious', 'super productivity', 'firefox outlook', ..."""
     q = query.lower().strip()
     squash = q.replace(" ", "")
     if squash in WINDOW_ALIASES:

@@ -89,7 +89,7 @@ convert 100 dollars to rupees
 book a cab to Hitech City
 what is the train status of the Godavari express
 order my usual from swiggy
-open spotify and play my liked songs
+open audacious and play my english songs
 read the first result aloud
 scroll down
 go back

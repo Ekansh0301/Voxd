@@ -41,7 +41,7 @@ removed from the tree on 2026-10-23 and lives only at git tag **`v1-prototype`**
 - Shell is **zsh** (with zoxide, starship, `exec tmux` for interactive shells). In zsh,
   `/dev/tcp` does not exist: check ports with `ss -ltnp`. Unquoted globs like
   `--include=*.py` fail with "no matches found": quote them.
-- Firefox, Spotube, Super Productivity, Termius (`/opt/Termius/termius-app`), VS Code,
+- Firefox, Audacious (music), Super Productivity, Termius (`/opt/Termius/termius-app`), VS Code,
   Ghostty, Okular, Flameshot are the user's apps. Firefox is a **snap**.
 
 ---
@@ -160,14 +160,14 @@ Microphone ───────────────────────
 | Need | How |
 |---|---|
 | Read desktop apps | AT-SPI tree (`tars/perception/atspi.py`); compact lines with unique names; change diffs after actions |
-| Apps that expose nothing (Spotube, canvases) | screenshot → Tesseract OCR / vision bbox (`click_on_screen`), `look_at_screen` |
+| Apps that expose nothing (games, canvases) | screenshot → Tesseract OCR / vision bbox (`click_on_screen`), `look_at_screen` |
 | Type / keys / click | RemoteDesktop portal (`tars/perception/keyboard.py`), restore token in `~/.local/share/tars/remote-desktop.token`; exact clicks by relative pointer moves from the window's corner |
 | Focus a window | GNOME extension `tars-windows@tars.local` (`org.tars.Windows`: List, Activate) |
 | "Explain the error on my screen" | `screen_context` (tmux pane, VS Code bridge, Firefox page, AT-SPI, vision) |
 | Firefox | `tars/tools/browser.py` wraps firefox-devtools-mcp 0.10.4 (`--connectExisting`) with site rules (`config/sites.yaml`: full / navigate / open_only / blocked) and approvals |
 | Research | `web_search` (DuckDuckGo HTML over httpx), `read_page`, `deep_research` (parallel fetch, cited passages) |
 | Web AIs | `ask_ai`: ChatGPT → Gemini → Claude → AI Studio in Firefox (TARS); personal details redacted to `[EMAIL1]`-style placeholders and restored (`tars/privacy.py`) |
-| Apps | `config/apps.yaml` + app tools: Spotube (`tars/tools/music.py`), Super Productivity REST API :3876 (reminders, tasks, sync), Termius, VS Code, Ghostty/tmux |
+| Apps | `config/apps.yaml` + app tools: Audacious via `audtool` (`tars/tools/music.py`), Super Productivity REST API :3876 (reminders, tasks, sync), Termius, VS Code, Ghostty/tmux |
 
 ---
 
@@ -239,7 +239,7 @@ profile.yaml once the user writes it).
 | If normal Firefox is open, `restart_firefox` asks, quits it with Ctrl+Q, relaunches as Firefox (TARS) | User's choice 2026-10-12. If Firefox asks a question while quitting, TARS leaves it to the user |
 | `ask_ai` waits up to 25 s for the chat box, detects "verify you are human", rejects link-only "answers" | It used to type before the page loaded and once returned the page URL as the answer |
 | `read_file(path, start_line, end_line)`; answers about "line N" are held back until lines are read; ≤3 reads of one file per request | The 4B model guessed line contents and paged whole files |
-| Spotube: "play X" = search → click the top result row → OK the "replace queue" dialog; playlists via Library → Playlists filter | User's wording: "play is just clicking the song icon, I don't care if it removes the current queue". Spotube must be maximised (layout constants); Connect is off |
+| Music = **Audacious** (user switched from Spotube, 2026-12-08), driven by `audtool`: read the playlists, fuzzy-match the song, `playlist-jump`, `playback-play`, then verify it plays. Playlists `E_songs` / `H_songs` / `Ph_songs` (English / Hindi / Hindi party songs, on the external `1TB` drive) get spoken names in `config/apps.yaml` | No clicks, so no window layout to break. Only songs in its playlists play; a missing drive is reported. Pause/next/previous: MPRIS |
 | Calculator: type the expression (`type_text '12*7' + Enter`) instead of clicking keys | Clicking digit buttons slipped |
 | Super Productivity via its local REST API; reminders also as systemd user timers | API accepts title/notes/due time only |
 | Screenshot permission granted once by the user via `busctl` under `org.tars.TARS` and kept (`screen.keep_screenshot_permission: true`) | GNOME 50 shows portal dialogs only to the focused app, and TARS has no focused window |
@@ -273,7 +273,7 @@ priming at start ~15 s.
 - 10-04: Flameshot permission confusion traced to the Ubuntu upgrade.
 - 10-10: setup check: CUDA 12 removed by the user → libs moved into `.venv`.
 - 10-12: live session log: "task too long" (context), fake `[done:]` notes, hidden
-  Firefox errors, Spotube misreport, line reading → all fixed; Firefox restart offer.
+  Firefox errors, a song reported that never started, line reading → all fixed; Firefox restart offer.
 - 10-23: repo tidy (v1 removed, benchmark models opt-in via `setup.sh --bench-models`),
   pushed to GitHub `main`, CI fixed (audio-free tests) and updated (actions v7,
   ubuntu-26.04), Claude co-author trailers removed from history by the user.
@@ -286,18 +286,19 @@ priming at start ~15 s.
 
 Decisions: (1) what to build next: **Outlook drafting or Phase 6**; (2) cloud API provider
 or web AIs only; (3) AI Humanize: sign in and retry, or drop; (4) skip helper agents /
-defer teach-by-demonstration (proposed); (5) Spotube Connect (off); (6) mic level (100%
-by choice, clips ~16%, causes mishearings).
+defer teach-by-demonstration (proposed); (5) mic level (100% by choice, clips ~16%,
+causes mishearings).
 
-To do: write `~/.config/tars/profile.yaml`; record the voice set
-(`.venv/bin/python -m bench.record_commands`, then `bench.stt_bench`); reload VS Code
-windows; optionally delete the backup branch/tag.
+To do: write `~/.config/tars/profile.yaml`; **record the 100 voice commands** in
+`bench/data/commands.txt` (about 10 minutes: `.venv/bin/python -m bench.record_commands`, then
+`bench.stt_bench`; no recordings exist on this machine yet); reload VS Code windows; optionally
+delete the backup branch/tag.
 
 To try and report: tap-to-stop; "connect to ada in Termius"; a taught routine; "fill in
 this form"; ask ChatGPT with normal Firefox open (restart offer; the full ask-and-read path
-is **untested since ChatGPT started showing a Cloudflare check** on 2026-10-12); Spotube
-"play Believer" maximised (a click missed once; live-test only with the user's OK, it plays
-music); "explain lines 40 to 45 of …".
+is **untested since ChatGPT started showing a Cloudflare check** on 2026-10-12); Audacious
+"play Believer" / "play my hindi party playlist" with the `1TB` drive plugged in (live-test only with
+the user's OK, it plays music); "explain lines 40 to 45 of …".
 
 ### Queued work (in order, once the user picks)
 
@@ -308,13 +309,14 @@ music); "explain lines 40 to 45 of …".
    schedules; the 0.8B scout on CPU for triage; TARS as an MCP server.
 3. **Phase 7**: one-step installer, backup/restore of memory.db and skills.db, tuning.
 4. Leftovers: STT model choice after recordings; voice barge-in (needs echo cancellation);
-   cloud API after decision; AI Humanize after decision; Spotube click reliability.
+   cloud API after decision; AI Humanize after decision.
 
 ### Known limits
 
 - The 4B model occasionally misreads ambiguous follow-ups ("And YouTube.") or follows
   planted text (~1 in 11 in the injection eval; the approval prefix catches it).
-- Spotube needs a maximised window; GTK 4 popup menus aren't in AT-SPI.
+- Audacious plays only songs in its playlists, and only with the `1TB` drive plugged in; GTK 4 popup
+  menus aren't in AT-SPI.
 - Reminder alarms (systemd user timers) don't survive a reboot.
 - After an NVIDIA driver update the first answer takes ~1 min once (PTX JIT, then cached).
 - Qt prints "Failed to register with host portal" at start: harmless.

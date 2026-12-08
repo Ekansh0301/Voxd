@@ -87,9 +87,10 @@ def test_retired_after_failures(tmp_path):
 def test_routines(tmp_path):
     sk = Skills(tmp_path / "skills.db")
     sk.add_routine(
-        "Study Mode", ["open my project in VS Code", "play my phonk playlist", "set volume to 30"]
+        "Study Mode",
+        ["open my project in VS Code", "play my hindi party playlist", "set volume to 30"],
     )
-    assert sk.routine_for("start study mode")[1][1] == "play my phonk playlist"
+    assert sk.routine_for("start study mode")[1][1] == "play my hindi party playlist"
     assert sk.routine_for("study mode please") is not None
     assert sk.routine_for("study hard") is None
 

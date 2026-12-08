@@ -33,7 +33,7 @@ ENTITIES = [
     "TARS", "Outlook", "WhatsApp", "Rahul", "Priya", "Ananya", "Srinivas", "IIIT", "Moodle",
     "Gachibowli", "Hitech City", "Hyderabad", "Delhi", "Swiggy", "LeetCode", "Arijit Singh",
     "Godavari", "CUDA", "VRAM", "Ollama", "pytest", "GitHub", "Jupyter", "DSA", "sem5",
-    "Spotify", "YouTube", "lofi", "Firefox", "VS Code", "llama dot cpp", "nvidia smi",
+    "Audacious", "YouTube", "lofi", "Firefox", "VS Code", "llama dot cpp", "nvidia smi",
 ]  # fmt: skip
 HOTWORDS = ", ".join(ENTITIES)
 

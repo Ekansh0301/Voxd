@@ -1,103 +1,209 @@
 import asyncio
-import json
-import sqlite3
 
 import pytest
-import websockets
 
 from tars.agent.tools import Context
 from tars.tools import music
 
-TRACKS = [
-    {"id": "1", "name": "Zinda", "artists": [{"id": "a", "name": "Siddharth Mahadevan"}]},
-    {
-        "id": "2",
-        "name": "death bed (coffee for your head)",
-        "artists": [{"id": "b", "name": "Powfu"}],
-    },
-    {
-        "id": "3",
-        "name": "Miss You - Sped Up Version",
-        "artists": [{"id": "c", "name": "Oliver Tree"}],
-    },
-]
-HISTORY = {"id": "9", "name": "Kun Faya Kun", "artists": [{"id": "d", "name": "A.R. Rahman"}]}
+LISTS = [
+    ("E_songs", [("Imagine Dragons - Believer", "/m/E/believer.mp3"),
+                 ("A-Wall - Loverboy", "/m/E/loverboy.mp3"),
+                 ("Imagine Dragons - Believer (Remix)", "/m/E/believer2.mp3")]),
+    ("Ph_songs", [("Powfu - death bed (coffee for your head)", "/m/Ph/deathbed.mp3"),
+                  ("Abhishek Dubey - Be With Me", "/m/Ph/bewithme.mp3")]),
+    ("H_songs", [("A.R. Rahman - Raanjhanaa", "/m/H/raanjhanaa.mp3")]),
+]  # fmt: skip
+ALIASES = {"e_songs": ["english"], "h_songs": ["hindi", "bollywood"],
+           "ph_songs": ["party", "hindi party"]}  # fmt: skip
+
+
+class FakeAudacious:
+    """What `audtool` printed in tests against a real Audacious 4.5."""
+
+    def __init__(self, files_exist=True, shuffle=False, running=True):
+        self.running, self.shuffle = running, shuffle
+        self.files_exist = files_exist
+        self.current, self.pos, self.status = 1, 1, "stopped"
+        self.calls: list[tuple] = []
+
+    def playlist(self):
+        return LISTS[self.current - 1]
+
+    async def __call__(self, *args, timeout=8):
+        self.calls.append(args)
+        cmd, rest = args[0], args[1:]
+        if not self.running:
+            return 1, "audtool: audacious server is not running!"
+        if cmd == "version":
+            return 0, "Audacious 4.5.1"
+        if cmd == "number-of-playlists":
+            return 0, str(len(LISTS))
+        if cmd == "current-playlist":
+            return 0, str(self.current)
+        if cmd == "set-current-playlist":
+            self.current = int(rest[0])
+            return 0, ""
+        if cmd == "current-playlist-name":
+            return 0, self.playlist()[0]
+        if cmd == "playlist-display":
+            songs = self.playlist()[1]
+            rows = [f"{i:4d} | {t:<60} | 4:15" for i, (t, _) in enumerate(songs, 1)]
+            return 0, f"{len(songs)} tracks.\n" + "\n".join(rows) + "\nTotal length: 9:00"
+        if cmd == "playlist-song-filename":
+            return 0, self.playlist()[1][int(rest[0]) - 1][1]
+        if cmd == "playlist-shuffle-status":
+            return (0 if self.shuffle else 1), ""
+        if cmd == "playlist-jump":
+            self.pos = int(rest[0])
+            return 0, ""
+        if cmd == "playback-play":
+            if self.files_exist:
+                self.status = "playing"
+            return 0, ""
+        if cmd == "playback-stop":
+            self.status = "stopped"
+            return 0, ""
+        if cmd == "playback-status":
+            return 0, self.status
+        if cmd == "current-song":
+            return 0, self.playlist()[1][self.pos - 1][0] if self.status == "playing" else ""
+        raise AssertionError(f"unexpected audtool call {args}")
 
 
 @pytest.fixture
-def spotube(tmp_path, monkeypatch):
-    db = tmp_path / "db.sqlite"
-    c = sqlite3.connect(db)
-    c.execute("create table audio_player_state_table (id, tracks)")
-    c.execute("create table history_table (id, created_at, type, item_id, data)")
-    c.execute("create table preferences_table (enable_connect, connect_port, spotify_secret)")
-    c.execute("insert into audio_player_state_table values (0, ?)", (json.dumps(TRACKS),))
-    c.execute("insert into history_table values (1, 1, 'track', '9', ?)", (json.dumps(HISTORY),))
-    c.execute("insert into preferences_table values (1, 0, 'do-not-read')")
-    c.commit()
-    c.close()
-    monkeypatch.setattr(music, "DB", db)
-    return db
+def aud(monkeypatch):
+    fake = FakeAudacious()
+    monkeypatch.setattr(music, "_aud", fake)
+    monkeypatch.setattr(music, "CHECK_SECONDS", 1)
+    monkeypatch.setattr(music.os.path, "exists", lambda p: fake.files_exist)
+    monkeypatch.setattr(music, "_aliases", lambda: ALIASES)
+
+    async def no_sleep(_s):
+        pass
+
+    monkeypatch.setattr(music.asyncio, "sleep", no_sleep)
+    return fake
 
 
-@pytest.mark.parametrize("query,expected", [
-    ("zinda", "1"), ("Death Bed by powfu", "2"), ("powfu", "2"), ("miss you", "3"), ("bohemian rhapsody", None),
+def play(**kw):
+    return asyncio.run(music.play_music(Context(desktop=True), **kw))
+
+
+def lists():
+    return asyncio.run(music.library())
+
+
+def test_library_reads_every_playlist_and_restores_the_open_one(aud):
+    aud.current = 2
+    found = lists()
+    assert [(p.name, len(p.songs)) for p in found] == [
+        ("E_songs", 3),
+        ("Ph_songs", 2),
+        ("H_songs", 1),
+    ]
+    assert found[1].songs[0] == (1, "Powfu - death bed (coffee for your head)")
+    assert aud.current == 2  # the window stays on the playlist the user had open
+
+
+@pytest.mark.parametrize("query,title", [
+    ("Believer", "Imagine Dragons - Believer"),  # the plain title beats the remix
+    ("death bed by powfu", "Powfu - death bed (coffee for your head)"),
+    ("raanjhana", "A.R. Rahman - Raanjhanaa"),  # a speech slip
+    ("loverboy by a wall", "A-Wall - Loverboy"),
+    ("be with me", "Abhishek Dubey - Be With Me"),
 ])  # fmt: skip
-def test_find(query, expected):
-    t = music.find(query, TRACKS)
-    assert (t and t["id"]) == expected
+def test_find_song(aud, query, title):
+    assert music.find_song(query, lists())[2] == title
 
 
-def test_play_sends_load_with_whole_queue(spotube, monkeypatch):
-    got: list[dict] = []
-
-    async def scenario():
-        async def handler(ws):
-            got.append(json.loads(await ws.recv()))
-
-        async with websockets.serve(handler, "127.0.0.1", 0) as server:
-            port = server.sockets[0].getsockname()[1]
-            monkeypatch.setattr(music, "DEFAULT_PORT", port)
-            return await music.play_music(Context(desktop=True), "death bed")
-
-    out = asyncio.run(scenario())
-    assert out == "playing death bed (coffee for your head) by Powfu in Spotube"
-    assert got[0]["type"] == "load" and got[0]["data"]["initialIndex"] == 1
-    assert [t["id"] for t in got[0]["data"]["tracks"]] == ["1", "2", "3"]
+def test_unknown_song_is_not_found(aud):
+    assert music.find_song("bohemian rhapsody", lists()) is None
+    assert music.find_song("the", lists()) is None
 
 
-def test_history_song_and_unknown_song(spotube):
+@pytest.mark.parametrize("query,name", [
+    ("english", "E_songs"), ("my English songs playlist", "E_songs"), ("hindi", "H_songs"),
+    ("bollywood", "H_songs"), ("hindi party", "Ph_songs"), ("party songs", "Ph_songs"),
+    ("H songs", "H_songs"), ("e_songs", "E_songs"),
+])  # fmt: skip
+def test_find_playlist(aud, query, name):
+    assert music.find_playlist(query, lists(), ALIASES).name == name
+
+
+@pytest.mark.parametrize("query", ["phonk", "phone", "liked songs", "hip hop"])
+def test_prefixes_and_unknown_names_do_not_match(aud, query):
+    # "phonk" starts with Ph_songs' code but is not it: no guessing
+    assert music.find_playlist(query, lists(), ALIASES) is None
+
+
+def test_plays_a_song_by_jumping_then_playing(aud):
+    out = play(song="death bed by Powfu")
+    assert out == "playing Powfu - death bed (coffee for your head) from Ph_songs"
+    assert ("set-current-playlist", "2") in aud.calls and ("playlist-jump", "1") in aud.calls
+    assert aud.calls.index(("playlist-jump", "1")) < aud.calls.index(("playback-play",))
+
+
+def test_song_whose_file_is_missing_names_the_drive(aud):
+    aud.files_exist = False
+    out = play(song="Believer")
+    assert out.startswith("error") and "drive" in out and "playback-play" not in str(aud.calls)
+
+
+def test_song_that_never_starts_is_not_reported_as_playing(aud, monkeypatch):
+    # the file exists but Audacious stays stopped (a codec problem, say)
+    monkeypatch.setattr(music.os.path, "exists", lambda p: True)
+    aud.files_exist = False
+    out = play(song="Believer")
+    assert out.startswith("error") and "didn't start" in out
+
+
+def test_song_outside_the_library_is_refused(aud):
+    out = play(song="bohemian rhapsody")
+    assert out.startswith("error") and "isn't in" in out and "E_songs" in out
+
+
+def test_playlist_starts_at_the_top_unless_shuffled(aud):
+    assert play(playlist="hindi party").startswith("playing")
+    assert aud.current == 2 and ("playlist-jump", "1") in aud.calls
+
+
+def test_shuffled_playlist_lets_audacious_pick(aud):
+    aud.shuffle = True
+    assert play(playlist="english songs").startswith("playing")
+    assert not any(c[0] == "playlist-jump" for c in aud.calls)
+
+
+def test_unknown_playlist_lists_the_real_ones(aud):
+    out = play(playlist="phonk")
+    assert out.startswith("error") and "E_songs, Ph_songs, H_songs" in out
+
+
+def test_resume_only_plays_when_not_already_playing(aud):
+    aud.status = "playing"
+    assert play(song="some music").startswith("already playing")
+    assert ("playback-play",) not in aud.calls
+    aud.status = "paused"
+    assert play().startswith("resumed") and ("playback-play",) in aud.calls
+
+
+def test_starts_audacious_when_it_is_closed(aud, monkeypatch):
+    aud.running = False
+    started = []
+
+    def popen(argv, **kw):
+        started.append(argv)
+        aud.running = True
+
+    monkeypatch.setattr(music.subprocess, "Popen", popen)
+    monkeypatch.setattr(music.shutil, "which", lambda n: "/usr/bin/" + n)
+    assert play(song="loverboy").startswith("playing") and started == [["audacious"]]
+
+
+def test_dry_run_touches_nothing(aud):
     ctx = Context(desktop=False)
-    assert "Kun Faya Kun" in asyncio.run(music.play_music(ctx, "kun faya kun"))
-    assert "dry run" in asyncio.run(music.play_music(ctx, "bohemian rhapsody"))
-    assert asyncio.run(music.play_music(ctx, "some music")).startswith("resumed")
-
-
-def test_connect_off_or_unknown_song_uses_search(spotube, monkeypatch):
-    searched = []
-
-    async def fake_search(ctx, query):
-        searched.append(query)
-        return f"playing {query} (search)"
-
-    monkeypatch.setattr(music, "play_by_search", fake_search)
-    c = sqlite3.connect(spotube)
-    c.execute("update preferences_table set enable_connect = 0")
-    c.commit()
-    c.close()
-    assert asyncio.run(music.play_music(Context(desktop=True), "zinda")) == "playing zinda (search)"
-    assert "(search)" in asyncio.run(music.play_music(Context(desktop=False), "bohemian rhapsody"))
-    assert searched == ["zinda", "bohemian rhapsody"]
-
-
-def test_matches():
-    assert music._matches("Believer", "Believer", "Imagine Dragons")
-    assert music._matches("death bed by powfu", "death bed (coffee for your head)", "Powfu")
-    assert not music._matches("Believer", "Subhanallah", "Pritam")
-
-
-def test_playlist_filter_words():
-    assert music.filter_words("liked songs") == "liked"
-    assert music.filter_words("my old songs playlist") == "old"
-    assert music.filter_words("phonk") == "phonk"
-    assert music.filter_words("Hype Motivation Mix") == "hype motivation mix"
+    assert "dry run" in asyncio.run(music.play_music(ctx, song="anything at all"))
+    assert asyncio.run(music.play_music(ctx)).startswith("resumed")
+    assert aud.calls == [] and ctx.actions == [
+        "audacious play 'anything at all'",
+        "audacious resume",
+    ]

@@ -1,5 +1,5 @@
 """
-Clicking things an app doesn't expose to accessibility (Spotube, games, canvases):
+Clicking things an app doesn't expose to accessibility (games, canvases):
 find them in a screenshot of the window, then click with the pointer.
   - text labels ("Search", "Liked Tracks"): OCR (tesseract), exact to a few pixels
   - icons and anything without text ("the play button"): the Brain's vision, which
@@ -149,7 +149,7 @@ def register(reg: Registry):
     reg.tool(
         "click_on_screen",
         "Click something by how it looks, for apps that read_screen can't see into (e.g. "
-        "Spotube): a text label ('Search') or a described icon ('the play button'). "
+        "a game): a text label ('Search') or a described icon ('the play button'). "
         "Prefer read_screen + click when that works.",
         obj(["target"], target={"type": "string"}, window={"type": "string", "description": "app to look at; default the one in front"},
             index={"type": "integer", "description": "which match, if several"}),

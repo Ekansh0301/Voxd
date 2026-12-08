@@ -77,7 +77,7 @@ In order of preference:
 1. **Structure, not pixels.** The accessibility tree for desktop apps (buttons and
    fields by name), the DOM of your Firefox, tmux for terminals, the VS Code
    extension for the editor and its terminal.
-2. **Apps that expose nothing** (Spotube, games): a screenshot, with OCR for text
+2. **Apps that expose nothing** (games, canvases): a screenshot, with OCR for text
    labels and the model's vision for icons (`click_on_screen`).
 3. **Looking:** the vision model reads a screenshot (`look_at_screen`).
 
@@ -93,7 +93,7 @@ After a click or typing, TARS re-reads the window and gets told what changed.
 | Bringing a window forward | the GNOME extension (`org.tars.Windows`: list and focus only) |
 | Firefox | Mozilla's firefox-devtools-mcp, wrapped by TARS's `web_*` tools with site rules and approvals |
 | Commands | bash inside a bubblewrap sandbox |
-| Your apps | `config/apps.yaml`: launch flags, file types, plus app-specific tools (Spotube, Super Productivity, Termius) |
+| Your apps | `config/apps.yaml`: launch flags, file types, plus app-specific tools (Audacious, Super Productivity, Termius) |
 
 ## Where things live
 

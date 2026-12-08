@@ -47,7 +47,7 @@ Where TARS stands against the roadmap in [PLAN.md](PLAN.md) §16. Updated 2026-1
   window focus through the TARS GNOME extension; exact clicks without screen-casting.
 - **Firefox:** your real Firefox (TARS) with site rules; ChatGPT and other AI sites
   (type, send, read the answer); a hidden headless Firefox for research.
-- **Your apps:** Spotube (songs and playlists), Super Productivity (reminders, tasks,
+- **Your apps:** Audacious (songs and playlists, through `audtool`), Super Productivity (reminders, tasks,
   sync), Termius, VS Code, Okular, Ghostty.
 - **Control:** kill switch (tap Right Ctrl), orange control border, top-bar menu.
 - **"Explain the error on my screen"** works in the terminal, VS Code (editor and
@@ -103,7 +103,7 @@ Where TARS stands against the roadmap in [PLAN.md](PLAN.md) §16. Updated 2026-1
   first; one retry with no history.
 - **Honesty:** history notes moved off the assistant's replies (it had copied "[done: …]"
   without acting); answers about "line N" are held back until the lines are read;
-  `read_file` takes line ranges; Spotube no longer reports a song that didn't start.
+  `read_file` takes line ranges; a song that didn't start is never reported as playing.
 - **Firefox:** remote-control test settings no longer stick in your profile; TARS offers to
   restart Firefox with your tabs; waits for a site's chat box; reports "verify you are
   human" pages instead of a made-up answer.
@@ -126,6 +126,15 @@ Where TARS stands against the roadmap in [PLAN.md](PLAN.md) §16. Updated 2026-1
   text is unchanged, so the prompt cache is unaffected). Kept on purpose: `tars/text_chunks.py`, waiting on the
   AI Humanize decision in [TODO.md](TODO.md).
 
+## Spotube replaced by Audacious (2026-12-08)
+
+Spotube is gone from this laptop and Audacious is the music player. `play_music` now drives
+Audacious with its own `audtool` command: it reads the playlists, finds the closest song or the
+playlist by name (or a spoken name from `config/apps.yaml`), jumps to it, plays, and checks that it
+really started. No clicks, screenshots or window layout. A missing drive is reported by name. Spotube Connect,
+the Spotube database reader and the layout constants are removed. The "play Believer" live task is
+gone from the live eval (11 tasks now; the last full run, 11/12, included it).
+
 ## Waiting on you
 
 The decisions and one-time steps waiting on you are kept in [TODO.md](TODO.md).
@@ -134,5 +143,4 @@ The decisions and one-time steps waiting on you are kept in [TODO.md](TODO.md).
 
 - The 4B model sometimes slips on long button sequences or follows planted text;
   typing instead of clicking and the "careful" approval cover the main cases.
-- Spotube automation depends on its window layout (maximised).
 - GTK 4 popup menus and some apps' contents aren't exposed to accessibility.

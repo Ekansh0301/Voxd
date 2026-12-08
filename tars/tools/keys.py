@@ -147,7 +147,7 @@ async def focus_window(ctx: Context, name: str) -> str:
 def register(reg: Registry):
     window = {
         "type": "string",
-        "description": "app expected to have focus, e.g. spotube; nothing is typed otherwise",
+        "description": "app expected to have focus, e.g. calculator; nothing is typed otherwise",
     }
     reg.tool(
         "type_text",
@@ -163,5 +163,5 @@ def register(reg: Registry):
         obj(["keys"], keys={"type": "string"}, window=window),
         tier=Tier.T1,
     )(press_keys)  # fmt: skip
-    reg.tool("focus_window", "Bring an open app's window to the front, e.g. 'spotube', 'firefox'.",
+    reg.tool("focus_window", "Bring an open app's window to the front, e.g. 'audacious', 'firefox'.",
              obj(["name"], name={"type": "string"}), tier=Tier.T1)(focus_window)  # fmt: skip

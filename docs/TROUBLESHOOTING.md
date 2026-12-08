@@ -83,7 +83,7 @@ Remove a shared grant with `busctl … DeletePermission sss screenshot screensho
 
 **An app's buttons can't be read.** Electron apps (Termius, Super Productivity) need
 `--force-renderer-accessibility`; `config/apps.yaml` launches them with it. Flutter
-apps (Spotube) expose nothing, so TARS uses OCR and vision (`click_on_screen`).
+apps (games, canvases) expose nothing, so TARS uses OCR and vision (`click_on_screen`).
 GTK 4 popup menus aren't exposed to accessibility either.
 
 **Killing a snap app fails with "permission denied".** Snap confinement blocks
@@ -92,9 +92,13 @@ signals from other processes. Stop it through its systemd scope:
 
 ## Apps
 
-**Spotube plays the wrong song.** TARS takes the top search result; add the artist
-("Believer by Imagine Dragons"). The window must be large (maximised): clicks are
-placed by Spotube's layout.
+**"X isn't in your Audacious playlists" / the wrong song.** TARS plays only songs that are in
+Audacious's playlists and picks the closest title, so add the artist ("Believer by Imagine
+Dragons"). A playlist is found by its name or by a spoken name in `config/apps.yaml`
+(`audacious:` → `playlists:`).
+
+**"Its file isn't there… is the drive plugged in?"** The songs live on the external `1TB` drive.
+Plug it in (it mounts under `/run/media/`), then ask again.
 
 **Reminders appear in Super Productivity but don't alarm.** Its REST API can't set
 its own alarm, so TARS adds one as a systemd user timer: check with

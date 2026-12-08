@@ -24,7 +24,7 @@ you let go of the key.
 - **Use your computer:** files (deleting goes to the Trash), sandboxed commands,
   keyboard and mouse, windows, volume, media, timers, memory.
 - **Your apps:** VS Code, Okular, Ghostty, Termius ("connect to ada"), Super Productivity
-  (reminders, tasks, sync), Spotube (any song, your playlists).
+  (reminders, tasks, sync), Audacious (any song or playlist you have in it).
 - **The web:** your Firefox (open, read, fill, click, with per-site rules), shortcuts
   for your sites (YouTube, GitHub, LeetCode, QuickRef), ChatGPT and other AI sites with
   your personal details removed, cited research in a hidden browser, form filling.

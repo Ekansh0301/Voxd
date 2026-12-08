@@ -24,7 +24,7 @@ GROUPS = {
     "system": "System, timers and notifications", "files": "Files", "shell": "Shell (sandboxed)",
     "desktop": "Desktop, apps, volume, media", "screen": "Reading and operating app windows",
     "vision": "Looking at the screen", "memory": "Memory", "apps": "Your apps",
-    "code": "Coding", "music": "Spotube", "keys": "Keyboard and window focus",
+    "code": "Coding", "music": "Music (Audacious)", "keys": "Keyboard and window focus",
     "context": "What's on screen", "research": "Research (hidden browser)",
     "locate": "Clicking by sight", "browser": "Your Firefox (TARS)",
 }  # fmt: skip

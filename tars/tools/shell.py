@@ -44,7 +44,7 @@ def sandbox_argv(cmd: str, home: Path, writable: bool) -> list[str]:
     return argv + ["--chdir", str(home), "/bin/sh", "-c", cmd]
 
 
-GUI_APPS = {"firefox", "code", "okular", "spotube", "ghostty", "termius-app", "superproductivity",
+GUI_APPS = {"firefox", "code", "okular", "audacious", "ghostty", "termius-app", "superproductivity",
             "nautilus", "gnome-text-editor", "gedit", "gnome-calculator", "evince", "vlc",
             "libreoffice", "thunderbird", "chromium", "google-chrome", "update-manager",
             "gnome-control-center", "xdg-open", "gio", "gtk-launch", "eog", "loupe", "totem"}  # fmt: skip

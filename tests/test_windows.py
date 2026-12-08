@@ -9,7 +9,7 @@ def w(id, title, app, wm, focused=False):
 WINS = [
     w(1, "Inbox - Outlook — Mozilla Firefox", "firefox_firefox.desktop", "firefox_firefox"),
     w(2, "Super Productivity", "superproductivity.desktop", "superProductivity"),
-    w(3, "Spotube", "spotube.desktop", "spotube"),
+    w(3, "Audacious", "audacious.desktop", "audacious"),
     w(4, "notes.py - flash-copilot - Visual Studio Code", "code.desktop", "Code", focused=True),
     w(5, "~/Downloads", "com.mitchellh.ghostty.desktop", "com.mitchellh.ghostty"),
 ]
@@ -17,7 +17,7 @@ WINS = [
 
 def test_find():
     assert find("super productivity", WINS).id == 2
-    assert find("spotube", WINS).id == 3
+    assert find("audacious", WINS).id == 3
     assert find("firefox", WINS).id == 1
     assert find("outlook", WINS).id == 1  # by title
     assert find("visual studio code", WINS).id == 4

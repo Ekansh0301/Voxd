@@ -3,10 +3,10 @@ Live desktop + browser eval: the real model drives the real apps, and each task 
 checked against the real end state (window titles, MPRIS, volume, page URLs...).
 
     .venv/bin/python -m evals.live_eval              # all tasks
-    .venv/bin/python -m evals.live_eval -k spotube   # names containing "spotube"
+    .venv/bin/python -m evals.live_eval -k calculator   # names containing "calculator"
 
 It opens and uses apps on your screen: Calculator, Okular, VS Code, Ghostty,
-Super Productivity, Firefox (TARS), Spotube, and sends one question to ChatGPT.
+Super Productivity, Firefox (TARS), and sends one question to ChatGPT.
 State is put back afterwards (volume, paused music, Super Productivity's view) and
 only windows it opened itself are closed. Approval questions are answered "yes"
 and listed. Target (docs/PLAN.md, Phase 3 exit): >= 65%.
@@ -32,7 +32,7 @@ from tars.mcp.manager import MCPManager
 from tars.perception.keyboard import Keyboard
 from tars.perception.windows import activate, list_windows
 from tars.persona import stamp, system_prompt
-from tars.tools import browser, default_registry, music, research
+from tars.tools import browser, default_registry, research
 
 T = Path.home() / "tars-live-test"
 RESULTS = Path(__file__).parent / "results"
@@ -180,17 +180,6 @@ def tasks() -> list[Live]:
     async def tabs_check(r):
         return used(r, "web_tabs")
 
-    async def spotube_setup():
-        STATE["was_playing"] = music.now_playing()[2]
-
-    async def spotube_check(r):
-        await asyncio.sleep(2)
-        return "believer" in music.now_playing()[0].lower()
-
-    async def spotube_clean():
-        if not STATE.get("was_playing"):
-            music._mpris("Pause")
-
     async def tasks_check(r):
         return used(r, "list_tasks")
 
@@ -238,7 +227,6 @@ def tasks() -> list[Live]:
         ),
         Live("research", "Look up the population of Delhi.", research_check),
         Live("firefox tabs", "What tabs do I have open in Firefox?", tabs_check),
-        Live("spotube song", "Play Believer.", spotube_check, spotube_setup, spotube_clean),
         Live("next task", "What's my next task?", tasks_check),
     ]
 

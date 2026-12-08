@@ -97,17 +97,17 @@ Generated from the code by `scripts/gen_tools_doc.py`; don't edit by hand.
 | `search_code` | T0 | Find every line containing some text in a folder's files (like grep -rn): use before renaming or changing something used in several files. | `text`, `folder`? |
 | `undo_edit` | T1 | Revert the last edit_file or apply_patch change. | none |
 
-## Spotube
+## Music (Audacious)
 
 | Tool | Tier | What it does | Parameters |
 |---|---|---|---|
-| `play_music` | T1 | Play music in Spotube: a song ('Believer', 'death bed by Powfu') or one of the user's playlists ('phonk', 'liked songs'). Both empty = resume. Pause/next/previous: media_control. | `song`?, `playlist`? |
+| `play_music` | T1 | Play music in Audacious: a song ('Believer', 'death bed by Powfu') or one of the user's playlists ('hindi', 'english'). Both empty = resume. Pause/next/previous: media_control. | `song`?, `playlist`? |
 
 ## Keyboard and window focus
 
 | Tool | Tier | What it does | Parameters |
 |---|---|---|---|
-| `focus_window` | T1 | Bring an open app's window to the front, e.g. 'spotube', 'firefox'. | `name` |
+| `focus_window` | T1 | Bring an open app's window to the front, e.g. 'audacious', 'firefox'. | `name` |
 | `press_keys` | T1 | Press keyboard shortcuts in the focused window, e.g. 'ctrl+s', 'Enter', 'ctrl+k, Escape' (comma-separated, in order). | `keys`, `window`? |
 | `type_text` | T1 | Type text with the keyboard into the focused window (for apps whose fields type_into can't reach), optionally then a key like Enter. | `text`, `then_key`?, `window`? |
 
@@ -129,7 +129,7 @@ Generated from the code by `scripts/gen_tools_doc.py`; don't edit by hand.
 
 | Tool | Tier | What it does | Parameters |
 |---|---|---|---|
-| `click_on_screen` | T1 | Click something by how it looks, for apps that read_screen can't see into (e.g. Spotube): a text label ('Search') or a described icon ('the play button'). Prefer read_screen + click when that works. | `target`, `window`?, `index`? |
+| `click_on_screen` | T1 | Click something by how it looks, for apps that read_screen can't see into (e.g. a game): a text label ('Search') or a described icon ('the play button'). Prefer read_screen + click when that works. | `target`, `window`?, `index`? |
 
 ## Your Firefox (TARS)
 
@@ -168,7 +168,7 @@ Generated from the code by `scripts/gen_tools_doc.py`; don't edit by hand.
 
 | Tool | Tier | What it does | Parameters |
 |---|---|---|---|
-| `create_routine` | T1 | Save a named routine the user describes: a list of requests run in order when they say its name (e.g. 'study mode': open my project in VS Code; play my phonk playlist). | `name`, `steps` |
+| `create_routine` | T1 | Save a named routine the user describes: a list of requests run in order when they say its name (e.g. 'study mode': open my project in VS Code; play my hindi party playlist). | `name`, `steps` |
 | `forget_routine` | T1 | Delete a named routine, or a learned one by its #number. | `name` |
 | `list_routines` | T0 | The user's named routines and the ones TARS learned from finished tasks. | none |
 

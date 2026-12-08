@@ -55,7 +55,7 @@ bash scripts/install_gnome_extension.sh   # then log out and back in once
 
 Lets TARS list your windows and bring one to the front, and nothing else. Wayland
 gives apps no other way to do that, and TARS needs it to type into the right app,
-sync Super Productivity, or search Spotube.
+sync Super Productivity, or bring a window forward before typing.
 Remove: `gnome-extensions disable tars-windows@tars.local`.
 
 ## 5. Screenshots (for apps that hide their contents)
@@ -108,8 +108,10 @@ open. Remove: `code --uninstall-extension tars.tars-bridge`.
   always do). Undo: the same with `false`.
 - **Super Productivity:** Settings → Misc → *Enable local REST API* (for reminders
   and "what's my next task").
-- **Spotube:** nothing needed. Spotube Connect is optional (faster for songs in your
-  liked list), but when on it listens on your whole network with no password.
+- **Audacious:** nothing to set up. TARS drives it with its own `audtool` command and plays only
+  what is in its playlists (here on the external `1TB` drive; TARS says so if it isn't plugged in).
+  Playlist names that are short codes get spoken names in `config/apps.yaml` (`audacious:` →
+  `playlists:`): edit them there. Pause, next and previous use Audacious's MPRIS plugin (on by default).
 - **Microphone:** at 100% input volume the built-in mic clips, which garbles speech
   recognition; TARS warns at startup if it does. `wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 45%`.
 

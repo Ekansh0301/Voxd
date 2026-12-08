@@ -38,7 +38,7 @@ Drag the avatar with the left mouse button.
 | Coding | "Check app.py for errors", "Fix the bug in calc.py" (shows the change, asks first), "Rename add to plus everywhere in my project", "Undo that", "Open my project folder in VS Code" |
 | Apps | "Open lecture5.pdf" (Okular), "Open a terminal in Downloads", "Connect to ada in Termius", "Open Software Updater" |
 | Super Productivity | "Remind me to submit the assignment tomorrow at 9", "What's my next task?", "Anything overdue?", "Sync my Super Productivity" |
-| Music | "Play Believer", "Play my phonk playlist", "Play my liked songs", "Pause the music", "Next song" |
+| Music | "Play Believer", "Play my hindi party playlist", "Play my english songs", "Pause the music", "Next song" (Audacious; only songs in its playlists) |
 | Web | "Open YouTube", "Play lofi on YouTube", "Open my GitHub notifications", "Open the two sum problem on LeetCode", "QuickRef for git", "What tabs do I have open?" |
 | Web AIs | "Ask ChatGPT what the GATE exam is" (personal details are removed before sending; Gemini or Claude if ChatGPT fails). If your Firefox is open normally, TARS offers to restart it with your tabs; if a site shows "verify you are human", complete it yourself and ask again |
 | Forms | "Fill in this form" (from your profile; never submits, never passwords; tells you what it filled and what's left) |
@@ -55,7 +55,7 @@ Drag the avatar with the left mouse button.
   those steps directly, about 3× faster for desktop tasks; the model only writes the
   answer, and takes over if a step fails. A routine that keeps failing is retired.
 - **Taught:** "Make a routine called study mode that opens my project in VS Code,
-  plays my phonk playlist and sets the volume to 30." Then just say "study mode".
+  plays my hindi party playlist and sets the volume to 30." Then just say "study mode".
 - "What routines do you have?", "Forget the study mode routine".
 
 While TARS works, the window under the avatar lists each step: ⏳ running, ✓ done,

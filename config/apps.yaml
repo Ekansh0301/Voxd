@@ -4,12 +4,19 @@
 # their .desktop entries; this file adds purpose, rules and how TARS should drive them.
 
 apps:
-  spotube:
-    aliases: [spotube, music, spotify]
-    purpose: Music. "Play <song>" means play it in Spotube.
-    launch: [spotube]
+  audacious:
+    aliases: [audacious, music, music player, player]
+    purpose: Music. "Play <song>" or "play my <name> playlist" means play it in Audacious, from the songs in its playlists.
+    launch: [audacious]
     access: full
-    notes: Flutter app; play/pause/next work through media controls (MPRIS).
+    handles: [.mp3, .flac, .ogg, .opus, .m4a, .wav]
+    # Spoken names for playlists whose own names are short codes (matched whole phrases only).
+    # E_songs = English songs, H_songs = Hindi songs, Ph_songs = Hindi party songs; edit to taste.
+    playlists:
+      E_songs: [english, english songs]
+      H_songs: [hindi, bollywood, hindi songs]
+      Ph_songs: [party, hindi party, party songs]
+    notes: Driven with its own `audtool` command (no clicks). The songs are on the 1TB drive; TARS says so if it isn't plugged in. Pause/next/previous go through its MPRIS plugin.
 
   termius:
     aliases: [termius, ssh]
