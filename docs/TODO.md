@@ -12,7 +12,9 @@ Tick things off here as you go; progress against the plan is in [STATUS.md](STAT
 | 3 | **Helper agents (Phase 4)** | skip (proposed), or build anyway | Switching between specialist prompts costs ~10 s each on this GPU; the single agent already meets the long-task target. |
 | 4 | **Teach-by-demonstration (Phase 4)** | defer (proposed), or build | Routines taught by voice cover most of it; watching your clicks only works in apps that report them. |
 | 5 | **Microphone level** | keep 100% (your choice for now), or lower to ~45% | At 100% the built-in mic clips (16% of samples in the 2026-10-12 session) and speech gets misheard ("Demogorgon", "Stay London"); TARS warns at start-up. `wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 45%` |
-| 6 | **What to build next** | Outlook drafting, or Phase 6 (proactive alerts) | Outlook was deferred by you; Phase 6 is the last new phase. |
+| 6 | **What to build next** | **Making TARS installable on any Ubuntu** ([DISTRIBUTION.md](DISTRIBUTION.md), starting with stage 1: config layering), then Phase 6; Outlook stays deferred | Chosen 2026-12-09. Outlook is sensitive and waits. |
+| 7 | **Licence** | keep MIT and replace GPL pieces, or move TARS to GPL-3.0 | PyQt6, piper-tts, phonemizer and espeak-ng are GPL; decide before a public release ([DISTRIBUTION.md](DISTRIBUTION.md)). |
+| 8 | **Packaging and releases** | wheel + `.deb` (recommended) or wheel only; 24.04 and 26.04 or 26.04 first; rename the GitHub repo from `Voxd` to `tars` | Needed before stages 5–7. |
 
 ## Things to do (once)
 
@@ -59,13 +61,16 @@ TARS published on GitHub `main` (v1 kept at tag `v1-prototype`).
 
 ## Queued work (for me)
 
-1. **Outlook web** (Phase 5, deferred): triage, summarise, draft in the compose box, wait for
-   your approval, send.
-2. **Phase 6, proactive monitoring:** new important mail, CI failures, low battery or disk,
+1. **Installable on any Ubuntu** ([DISTRIBUTION.md](DISTRIBUTION.md)): config layering first (the
+   personal sites and apps move into `~/.config/tars/`, behaviour here unchanged), then app packs, the
+   `tars` command, hardware profiles, packaging.
+2. **Outlook web** (Phase 5, deferred by you as sensitive): triage, summarise, draft in the compose box,
+   wait for your approval, send.
+3. **Phase 6, proactive monitoring:** new important mail, CI failures, low battery or disk,
    reminders; rules for when not to interrupt; TARS as an MCP server.
-3. **Phase 7, polish:** one-step installer, backup and restore of memory and routines,
-   tuning on your own usage.
-4. **Leftovers:** speech model choice (after your recordings), voice barge-in (needs echo
+4. **Phase 7, rest of the polish:** backup and restore of memory and routines, tuning on your own
+   usage (the one-step installer is stage 3–7 of DISTRIBUTION.md).
+5. **Leftovers:** speech model choice (after your recordings), voice barge-in (needs echo
    cancellation), cloud API (after decision 1), AI Humanize (after decision 2).
 
 ## Known limits to keep in mind

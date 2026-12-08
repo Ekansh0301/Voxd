@@ -300,7 +300,12 @@ is **untested since ChatGPT started showing a Cloudflare check** on 2026-10-12);
 "play Believer" / "play my hindi party playlist" with the `1TB` drive plugged in (live-test only with
 the user's OK, it plays music); "explain lines 40 to 45 of …".
 
-### Queued work (in order, once the user picks)
+### Queued work (in order)
+
+0. **Installable on any Ubuntu** (chosen 2026-12-09; plan in `docs/DISTRIBUTION.md`, 8 stages, stage 1
+   = config layering). The user's own setup must keep working throughout: personal sites and apps move
+   into `~/.config/tars/` (written by a migration first, with a test that the college sites stay
+   blocked), the repo keeps neutral defaults. Outlook is deferred by the user (sensitive).
 
 1. **Outlook web drafting** (PLAN.md §11.5): triage/summarise in the open Outlook tab,
    draft in Outlook's compose box, read back, wait for approval, Send (Tier 3), verify in Sent.

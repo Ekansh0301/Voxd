@@ -68,6 +68,7 @@ A few one-time permissions (screenshots, keyboard and mouse, VS Code) are in
 | [TODO.md](docs/TODO.md) | **Decisions and to-dos waiting on you**, and the work queued next |
 | [STATUS.md](docs/STATUS.md) | Progress against the plan |
 | [PLAN.md](docs/PLAN.md) | The full design and roadmap |
+| [DISTRIBUTION.md](docs/DISTRIBUTION.md) | Plan for installing TARS on any Ubuntu, and adding your own apps |
 | [BENCHMARKS.md](docs/BENCHMARKS.md) | Model, speech and voice measurements |
 
 ## Hardware
