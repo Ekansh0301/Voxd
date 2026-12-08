@@ -16,6 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from tars import hardware
+from tars.agent import loop
 from tars.config import load
 from tars.cuda import reexec_with_cuda_libs
 from tars.llm.swap import ensure_llm, prime, warm_up
@@ -47,6 +49,7 @@ async def main():
         for name in ("httpx", "faster_whisper", "websockets.server", "phonemizer"):
             logging.getLogger(name).setLevel(logging.ERROR)
     cfg = load()
+    loop.CONTEXT_TOKENS = hardware.llm_context(cfg)  # the model's window, from the hardware profile
     swap = await ensure_llm(cfg["llm"]["endpoint"])
     bus = UiBus()
     await bus.start()

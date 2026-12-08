@@ -42,6 +42,13 @@ def crop_png(path: Path, region: str, max_side: int = 1280) -> bytes:
 
 
 async def ask_image(png: bytes, question: str, cfg: dict | None = None) -> str:
+    from tars import hardware
+
+    if not hardware.vision_enabled():
+        raise ValueError(
+            "screen vision is off on this computer (the cpu profile has no vision model); "
+            "use read_screen or screen_context instead"
+        )
     cfg = cfg or load()
     b64 = base64.b64encode(png).decode()
     body = {

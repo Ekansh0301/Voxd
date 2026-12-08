@@ -10,6 +10,7 @@ personality:           # like the film's settings; change by voice later ("humor
   verbosity: low       # low | medium | high (spoken reply length)
 
 llm:
+  context: auto                        # tokens; auto = what the hardware profile gives
   endpoint: http://127.0.0.1:8090/v1   # llama-swap (scripts/gen_llama_swap.sh)
   brain: brain
   scout: scout
@@ -21,9 +22,9 @@ voice:
     socket: /run/tars-pttd.sock
   avatar: true                   # Live2D overlay window (python -m tars.ui)
   stt:
-    model: small.en              # dir under ~/.local/share/tars/models/stt
-    device: cuda                 # 0.47 s vs 1.4 s on CPU; +~420 MB VRAM next to the Brain
-    compute_type: int8_float16
+    model: auto                  # auto = the hardware profile's (small.en); or a dir under models/stt
+    device: auto                 # cuda | cpu; on the reference GPU cuda is 0.47 s vs 1.4 s
+    compute_type: auto
     threads: 6                   # used by the CPU fallback
     # Words Whisper is nudged toward. Keep it to names it would otherwise mishear: a long
     # list biases it ("TARS" was once heard as "WhatsApp"). Add your own names in your file.

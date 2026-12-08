@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -115,6 +116,30 @@ def current(hw: Hardware | None = None) -> str:
     """The profile in use: `profile:` in tars.yaml if you set one, else what this hardware gets."""
     wanted = str(load().get("profile") or "auto")
     return choose(hw or detect(), "" if wanted == "auto" else wanted)
+
+
+@lru_cache(maxsize=1)
+def active() -> dict[str, Any]:
+    """The profile this run uses (found once: it asks nvidia-smi and lspci)."""
+    return profiles()[current()]
+
+
+def llm_context(cfg: dict[str, Any]) -> int:
+    """The model's context window in tokens: `llm.context` in your settings, else the profile's."""
+    wanted = (cfg.get("llm") or {}).get("context", "auto")
+    return int(active()["llm"]["context"] if wanted in ("auto", None, "") else wanted)
+
+
+def stt_settings(stt: dict[str, Any]) -> dict[str, Any]:
+    """Speech-recognition settings with every "auto" replaced by the profile's value."""
+    chosen = active()["stt"]
+    keys = ("model", "device", "compute_type")
+    return {**stt, **{k: chosen[k] for k in keys if stt.get(k, "auto") == "auto"}}
+
+
+def vision_enabled() -> bool:
+    """Whether the profile loads the vision projector (the cpu profile doesn't)."""
+    return bool(active()["llm"].get("mmproj"))
 
 
 def choose(

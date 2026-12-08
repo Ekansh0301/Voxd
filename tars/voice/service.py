@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from tars import router
+from tars import hardware, router
 from tars.agent.tools import Context, Registry
 from tars.memory.store import Memory
 from tars.persona import stamp, system_prompt
@@ -75,7 +75,8 @@ class VoiceService:
         self.on_state = on_state or (lambda state, info: None)
         vcfg = cfg["voice"]
         log.info("loading speech models…")
-        self.stt = Transcriber(vcfg["stt"], hotwords=vcfg["stt"].get("hotwords"))
+        stt_cfg = hardware.stt_settings(vcfg["stt"])
+        self.stt = Transcriber(stt_cfg, hotwords=stt_cfg.get("hotwords"))
         self.tts = Speaker(vcfg["tts"])
         self.player = Player(self.tts.sample_rate)
         self.recorder = Recorder()
@@ -104,7 +105,7 @@ class VoiceService:
         self._turn: asyncio.Task | None = None
         self._approval: asyncio.Future[str] | None = None
         log.info(
-            f"ready: STT {vcfg['stt']['model']} on {self.stt.device}, "
+            f"ready: STT {stt_cfg['model']} on {self.stt.device}, "
             f"TTS {self.tts.engine}/{self.tts.voice}, {len(self.registry.tools)} tools"
         )
 

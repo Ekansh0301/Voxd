@@ -59,3 +59,54 @@ def test_a_broken_nvidia_driver_is_reported_not_hidden(monkeypatch):
     hw = detect()
     assert hw.gpu_vendor == "nvidia" and "GTX 1650" in hw.gpu_name and hw.vram_mb == 0
     assert "version mismatch" in hw.gpu_error and choose(hw) == "cpu"  # nothing to run on yet
+
+
+@pytest.fixture
+def as_profile(monkeypatch):
+    def use(name):
+        hardware.active.cache_clear()
+        monkeypatch.setattr(hardware, "current", lambda hw=None: name)
+        return profiles()[name]
+
+    yield use
+    hardware.active.cache_clear()
+
+
+def test_the_running_assistant_takes_its_settings_from_the_profile(as_profile):
+    ref = as_profile("nvidia-4gb")
+    stt = hardware.stt_settings(
+        {"model": "auto", "device": "auto", "compute_type": "auto", "threads": 6}
+    )
+    assert (stt["model"], stt["device"], stt["compute_type"]) == (
+        "small.en",
+        "cuda",
+        "int8_float16",
+    )
+    assert stt["threads"] == 6  # other settings pass through
+    assert hardware.llm_context({"llm": {"context": "auto"}}) == ref["llm"]["context"] == 10240
+    assert hardware.vision_enabled() is True
+
+
+def test_your_own_settings_beat_the_profile(as_profile):
+    as_profile("nvidia-4gb")
+    stt = hardware.stt_settings({"model": "medium.en", "device": "cpu", "compute_type": "auto"})
+    assert (stt["model"], stt["device"], stt["compute_type"]) == (
+        "medium.en",
+        "cpu",
+        "int8_float16",
+    )
+    assert hardware.llm_context({"llm": {"context": 8192}}) == 8192
+
+
+def test_the_cpu_profile_turns_vision_off_with_a_clear_message(as_profile):
+    import asyncio
+
+    from tars.tools.vision import ask_image
+
+    as_profile("cpu")
+    assert (
+        hardware.vision_enabled() is False
+        and hardware.stt_settings({"device": "auto"})["device"] == "cpu"
+    )
+    with pytest.raises(ValueError, match="screen vision is off"):
+        asyncio.run(ask_image(b"png", "what is this?"))
