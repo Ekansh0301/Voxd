@@ -108,8 +108,18 @@ SUMS_URL="$(asset 'SHA256SUMS')"
 
 if [[ -n "$DEB_URL" && -n "$WHL_URL" ]]; then
     log "    release: $(basename "$WHL_URL")"
+    if [[ -z "$SUMS_URL" ]]; then
+        log "    this release has no SHA256SUMS file, so its downloads can't be checked: stopping."
+        exit 1
+    fi
 else
-    log "    no release found: installing the programs by name and the code from git (the main branch)."
+    if [[ "$VERSION" != latest ]]; then
+        log "    release $VERSION wasn't found (a typo, or GitHub's rate limit: try again in a while): stopping."
+        exit 1
+    fi
+    log "    no release found (GitHub may be limiting requests). The alternative is the programs by name and"
+    log "    the code from git (the main branch): newer than any release, and not checked against a checksum."
+    ask "    Install that instead?" || exit 1
 fi
 
 say "Step 1 of 3: the system part (needs sudo)"

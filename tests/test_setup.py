@@ -293,3 +293,10 @@ def test_server_and_config_follow_the_profile(ctx, tmp_path):
     assert not steps.swap_config_done(ctx)
     steps.swap_config_do(ctx)
     assert steps.swap_config_done(ctx) and (cfg / "llama-swap.yaml.bak").exists()
+
+
+def test_unknown_step_or_profile_is_reported_not_ignored(ctx):
+    out: list[str] = []
+    assert setup.run(only=["modles"], ctx=ctx, out=out.append) == 2 and "No such step" in out[0]
+    out.clear()
+    assert setup.run(profile="nope", ctx=ctx, out=out.append) == 2 and "No such profile" in out[0]

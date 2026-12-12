@@ -34,6 +34,8 @@ def _leading_comments(text: str) -> str:
 def update(name: str, change: Callable[[dict[str, Any]], None], folder: Path | None = None) -> Path:
     """Read `name` from the user's config folder, let `change` edit it in place, write it back."""
     path = (folder or CONFIG_DIR) / name
+    if path.is_symlink():  # dotfile managers: edit the real file, keep the link
+        path = path.resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     data = read_yaml(path)
     old = path.read_text() if path.exists() else ""

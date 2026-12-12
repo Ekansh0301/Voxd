@@ -27,6 +27,14 @@ def _ask(question: str, assume_yes: bool) -> bool:
 def run(profile: str = "", assume_yes: bool = False, dry_run: bool = False, only: list[str] | None = None,
         ctx: Ctx | None = None, ask: Callable[[str, bool], bool] = _ask, out: Callable[[str], None] = print) -> int:  # fmt: skip
     """Returns 0 when every step that was run succeeded, 1 otherwise."""
+    if only:
+        known = {s.name for s in build()}
+        if unknown := [n for n in only if n not in known]:
+            out(f"No such step: {', '.join(unknown)}. The steps are: {', '.join(sorted(known))}")
+            return 2
+    if profile not in ("", "auto") and profile not in hardware.profiles():
+        out(f"No such profile: {profile}. The profiles are: {', '.join(hardware.profiles())}")
+        return 2
     if ctx is None:
         hw = hardware.detect()
         name = hardware.choose(hw, profile) if profile not in ("", "auto") else hardware.current(hw)

@@ -6,6 +6,7 @@ types passwords; it only opens the host card you already saved.
 
 import asyncio
 import difflib
+import re
 
 from tars.agent.tools import Context, Registry, Tier, obj
 from tars.packs import first_found
@@ -58,7 +59,12 @@ async def termius_connect(ctx: Context, host: str) -> str:
                     break
         if not hosts:
             return "error: Termius opened but its host list isn't showing; read_screen to see why"
-        match = difflib.get_close_matches(host.lower().strip(), list(hosts), n=1, cutoff=0.6)
+        want = host.lower().strip()
+        match = [h for h in hosts if h.lower() == want] or [
+            h  # a near match only when the digits agree: "web3" must not open "web1"
+            for h in difflib.get_close_matches(want, list(hosts), n=1, cutoff=0.8)
+            if re.findall(r"\d+", h) == re.findall(r"\d+", want)
+        ]
         if not match:
             return f"error: no host {host!r} in Termius; it has: {', '.join(hosts)}"
         result = await a.click(hosts[match[0]])

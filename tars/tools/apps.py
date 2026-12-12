@@ -111,7 +111,7 @@ def schedule_alarm(at: datetime, title: str) -> bool:
     r = subprocess.run(
         ["systemd-run", "--user", "--collect", f"--unit={unit}", f"--description=TARS reminder: {title}",
          f"--on-calendar={at.astimezone():%Y-%m-%d %H:%M:%S}", "--timer-property=AccuracySec=1s",
-         "notify-send", "--urgency=critical", "--app-name=TARS", "--icon=alarm-symbolic", "Reminder", title],
+         "notify-send", "--urgency=critical", "--app-name=TARS", "--icon=alarm-symbolic", "--", "Reminder", title],
         capture_output=True, text=True, timeout=10,
     )  # fmt: skip
     return r.returncode == 0
@@ -153,7 +153,7 @@ def terminal_argv(terminal: str, folder: Path, command: str = "") -> list[str]:
     argv = [terminal, f"--working-directory={folder}"] if name == "ghostty" else [terminal]
     if not command:
         return argv
-    shell = (["tmux", "new-session", "-c", str(folder), f"{command}; exec $SHELL"]
+    shell = (["env", "-u", "TMUX", "tmux", "new-session", "-c", str(folder), f"{command}; exec $SHELL"]
              if shutil.which("tmux") else ["sh", "-c", f"{command}; exec $SHELL"])  # fmt: skip
     return argv + TERMINAL_RUN.get(name, ["-e"]) + shell
 

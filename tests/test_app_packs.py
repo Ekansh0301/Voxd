@@ -109,11 +109,11 @@ def test_user_declared_app_commands_become_one_tool(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("terminal,expected", [
-    ("ghostty", ["ghostty", "--working-directory=/w", "-e", "tmux"]),
-    ("gnome-terminal", ["gnome-terminal", "--", "tmux"]),
-    ("konsole", ["konsole", "-e", "tmux"]),
-    ("kitty", ["kitty", "tmux"]),
-    ("wezterm", ["wezterm", "start", "--", "tmux"]),
+    ("ghostty", ["ghostty", "--working-directory=/w", "-e", "env", "-u", "TMUX", "tmux"]),
+    ("gnome-terminal", ["gnome-terminal", "--", "env", "-u", "TMUX", "tmux"]),
+    ("konsole", ["konsole", "-e", "env", "-u", "TMUX", "tmux"]),
+    ("kitty", ["kitty", "env", "-u", "TMUX", "tmux"]),
+    ("wezterm", ["wezterm", "start", "--", "env", "-u", "TMUX", "tmux"]),
 ])  # fmt: skip
 def test_terminal_command_lines(monkeypatch, terminal, expected):
     monkeypatch.setattr(core.shutil, "which", lambda n: "/usr/bin/" + n)
