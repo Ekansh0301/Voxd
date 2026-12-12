@@ -105,3 +105,15 @@ def test_file_tools_survive_odd_files(tmp_path):
     ctx = SimpleNamespace(home=tmp_path)
     assert "broken link" in files.list_dir(ctx, "~")  # type: ignore[arg-type]
     assert "a.txt" in files.find_files(ctx, "", "~")  # type: ignore[arg-type]
+
+
+def test_code_blocks_are_not_read_aloud():
+    from tars.voice.chunker import SpeechChunker, clean_for_speech
+
+    c = SpeechChunker()
+    spoken = []
+    for part in ["Here is code: ```py\nprint(1)\nx=2\n", "``` done. Next one."]:
+        spoken += c.feed(part)
+    spoken += c.flush()
+    text = " ".join(clean_for_speech(x) for x in spoken)
+    assert "print" not in text and "done" in text

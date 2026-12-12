@@ -44,7 +44,11 @@ class SpeechChunker:
 
     def _cut_at(self) -> int | None:
         """Index just after a usable break in self.buf, or None if none yet."""
+        fences = [m.span() for m in re.finditer(r"```[\s\S]*?```", self.buf)]
+        open_at = self.buf.rfind("```") if self.buf.count("```") % 2 else len(self.buf)
         for m in re.finditer(r"[.!?…]+[\"')\]]*(?=\s)|\n+|[,;:](?=\s)", self.buf):
+            if m.start() >= open_at or any(a <= m.start() < b for a, b in fences):
+                continue  # code isn't spoken: never cut inside a block, or while one is still open
             mark = m.group(0)
             if mark[0] in ",;:":
                 if self.first_sent:
@@ -63,6 +67,8 @@ class SpeechChunker:
 
     def _first_fallback_cut(self) -> int | None:
         """For the first chunk only: where to cut a long clause with no punctuation yet."""
+        if "```" in self.buf:
+            return None
         complete = self.buf if self.buf[-1:].isspace() else self.buf.rsplit(None, 1)[0]
         spans = [m.span() for m in re.finditer(r"\S+", complete)]
         for i, (start, _) in enumerate(spans):
