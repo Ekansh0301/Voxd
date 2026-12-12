@@ -40,7 +40,7 @@ avatar = ["PyQt6-WebEngine==6.11.0"]
 bench = ["nvidia-ml-py", "jiwer"]
 # CUDA 12 runtime, cuBLAS and cuDNN for llama.cpp and GPU Whisper, independent of the
 # system's CUDA (tars/cuda.py). `tars setup` installs them.
-gpu = ["nvidia-cudnn-cu12>=9,<10", "nvidia-cuda-runtime-cu12==12.8.90", "nvidia-cublas-cu12==12.8.4.1"]
+gpu = ["nvidia-cudnn-cu12>=9,<10", "nvidia-cuda-runtime-cu12==12.8.90", "nvidia-cublas-cu12==12.9.3.13"]
 dev = [
     "build>=1.2",
     "pytest==8.3.4",
