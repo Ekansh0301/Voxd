@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shutil
+from collections.abc import Callable
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -153,6 +154,9 @@ async def web_search(ctx: Context, query: str) -> str:
     return "\n".join(lines) or f"no results for {query!r}"
 
 
+_PAGE_LOCK = asyncio.Lock()
+
+
 async def read_page(ctx: Context, url: str) -> str:
     if not re.match(r"^https?://", url):
         url = "https://" + url
@@ -161,10 +165,18 @@ async def read_page(ctx: Context, url: str) -> str:
         raise Denied(decision.reason)
     if not ctx.desktop:
         return f"{url}\n(page text, dry run)"
+    async with _PAGE_LOCK:  # one hidden tab: parallel reads would load each other's pages
+        return await _read_loaded(ctx, url)
+
+
+async def _read_loaded(ctx: Context, url: str) -> str:
     await _goto(url)
     s = await _browser()
     text, prev = "", None
     for _ in range(6):  # wait for script-built pages to settle
+        here = str(_json(await s.call_tool("evaluate_script", {"function": "() => location.href"})))
+        if here and not ctx.sites.check(here, "read").allowed:  # a redirect led somewhere blocked
+            return f"{url}\n(redirected to a page TARS may not read)"
         text = str(_json(await s.call_tool("evaluate_script", {"function": TEXT_JS})) or "")
         if text and text == prev:
             break
@@ -210,17 +222,23 @@ class _Text(HTMLParser):
             self.out.append(data)
 
 
-async def _fetch_text(url: str) -> str:
+async def _fetch_text(url: str, allowed: Callable[[str], bool] = lambda u: True) -> str:
     """A page's text over plain HTTP (no browser): fast, fine for most articles.
     IPv4 only: IPv6 is broken on some networks here."""
     transport = httpx.AsyncHTTPTransport(local_address="0.0.0.0", retries=1)
     headers = {
         "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:157.0) Gecko/20100101 Firefox/157.0"
     }
-    async with httpx.AsyncClient(
-        transport=transport, timeout=10, follow_redirects=True, headers=headers
-    ) as c:
-        r = await c.get(url)
+    async with httpx.AsyncClient(transport=transport, timeout=10, headers=headers) as c:
+        for _ in range(5):  # redirects are followed by hand: each hop must be allowed too
+            r = await c.get(url)
+            if not r.is_redirect:
+                break
+            url = str(r.url.join(r.headers.get("location", "")))
+            if not allowed(url):
+                return ""
+        else:
+            return ""
     if r.status_code >= 400 or "html" not in r.headers.get("content-type", ""):
         return ""
     parser = _Text()
@@ -240,7 +258,7 @@ async def deep_research(ctx: Context, question: str, sources: int = 3) -> str:
         if not ctx.sites.check(url, "read").allowed:
             return ""
         try:
-            text = await _fetch_text(url)
+            text = await _fetch_text(url, lambda u: ctx.sites.check(u, "read").allowed)
             if len(text) < 500:  # built by scripts: read it in the hidden browser
                 text = (await read_page(ctx, url)).split("\n", 1)[-1]
         except Exception as e:  # a page that won't load shouldn't sink the rest
