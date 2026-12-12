@@ -8,6 +8,7 @@ Paths: secrets are never readable; writes stay inside the home folder.
 import fnmatch
 import re
 import shlex
+import shutil
 from pathlib import Path
 
 from tars.agent.tools import Denied, Tier
@@ -268,8 +269,12 @@ def _repo_or_net_change(prog: str, argv: list[str]) -> bool:
 
 def _read_only(argv: list[str]) -> bool:
     prog = Path(argv[0]).name
-    if "/" in argv[0] and str(Path(argv[0]).parent) not in SYSTEM_BINS:
-        return False  # `./ls` is a file the model may have just written, not the system's ls
+    if (
+        "/" in argv[0]
+        and str(Path(argv[0]).parent) not in SYSTEM_BINS
+        and shutil.which(prog) != argv[0]
+    ):
+        return False  # `./ls` is a file the model may have just written; only what PATH would run counts
     if prog not in READ_ONLY:
         return False
     if prog in ("python", "python3") and len(argv) >= 3 and argv[1] == "-m":

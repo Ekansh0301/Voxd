@@ -109,3 +109,16 @@ def test_a_flood_of_output_is_cut_off():
 
     out, flooded = asyncio.run(go())
     assert flooded and len(out) <= shell.FLOOD
+
+
+def test_a_tool_given_by_its_full_path_from_PATH_is_still_read_only(tmp_path, monkeypatch):
+    fake = tmp_path / "bin" / "ruff"
+    fake.parent.mkdir()
+    fake.write_text("#!/bin/sh\n")
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake.parent}:/usr/bin")
+    assert classify_command(f"{fake} check .", HOME)[0] == Tier.T0
+    other = tmp_path / "elsewhere" / "ruff"  # not what PATH would run
+    other.parent.mkdir()
+    other.write_text("#!/bin/sh\n")
+    assert classify_command(f"{other} check .", HOME)[0] == Tier.T2
