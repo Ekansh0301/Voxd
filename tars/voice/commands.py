@@ -76,18 +76,43 @@ def apply(cfg: dict, key: str, value: int | str, user_file: Path = USER) -> str:
     return f"{key.capitalize()} setting {spoken}."
 
 
-YES = {"yes", "yeah", "yep", "yup", "sure", "ok", "okay", "go", "ahead", "do", "it", "confirm",
-       "proceed", "please", "affirmative", "correct", "right", "haan", "ha"}  # fmt: skip
-NO = {"no", "nope", "nah", "don't", "dont", "stop", "cancel", "wait", "never", "negative", "not"}
+# An approval is a Tier-3 safety gate (send, delete, pay), so only a short reply made entirely of real
+# affirmations counts. A cough, a laugh or a correction that speech recognition turns into "ha", "go"
+# or "right" must not approve anything: whatever isn't clearly a yes is treated as no.
+YES_WORDS = {"yes", "yeah", "yep", "yup", "sure", "ok", "okay", "confirm", "confirmed", "affirmative",
+             "correct", "absolutely", "definitely", "proceed", "haan"}  # fmt: skip
+YES_PHRASES = [
+    ("go", "ahead"),
+    ("do", "it"),
+    ("go", "for", "it"),
+    ("sounds", "good"),
+    ("of", "course"),
+    ("sure", "thing"),
+]
+FILLER = {"please", "then", "thanks", "thank", "you"}
+NO = {"no", "nope", "nah", "don't", "dont", "stop", "cancel", "wait", "never", "negative", "not",
+      "nahi", "nai", "nahin", "instead", "else", "actually", "but", "except"}  # fmt: skip
+MAX_WORDS = 4
 
 
 def parse_yes_no(text: str) -> bool | None:
-    """Spoken answer to "Should I ...?": True / False / None (unclear -> treated as no)."""
+    """Spoken answer to "Should I ...?": True only for a short, unmistakable yes; False for a
+    no; None (unclear, treated as no) for anything else."""
     words = re.findall(r"[a-z']+", text.lower())
     if not words:
         return None
-    if any(w in NO for w in words):  # "no, don't", "not yet", "yes... actually no"
+    if any(w in NO for w in words):  # "no, don't", "not yet", "yes... actually no", "yeah, nahi"
         return False
-    if words[0] in YES or {"go", "ahead"} <= set(words) or {"do", "it"} <= set(words):
-        return True
-    return None
+    words = [w for w in words if w not in FILLER]
+    if not words or len(words) > MAX_WORDS:
+        return None
+    i = 0
+    while i < len(words):
+        phrase = next((p for p in YES_PHRASES if tuple(words[i : i + len(p)]) == p), None)
+        if phrase:
+            i += len(phrase)
+        elif words[i] in YES_WORDS:
+            i += 1
+        else:
+            return None  # a word that isn't part of a yes ("go away", "do something else")
+    return True

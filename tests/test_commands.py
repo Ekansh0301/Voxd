@@ -52,3 +52,47 @@ def test_parse_yes_no(text, expected):
     from tars.voice.commands import parse_yes_no
 
     assert parse_yes_no(text) is expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Ha.", "ha ha", "go away", "Go back", "Do something else", "please use firefox instead", "Right",
+     "Yeah, nahi", "uh", "hmm", "it", "go", "do", "the", "what is it doing", "I think so maybe later",
+     "yes but use the other one", "okay wait", "yes send it to everyone in my contacts"],
+)  # fmt: skip
+def test_a_cough_a_laugh_or_a_correction_never_approves(text):
+    """An approval is a safety gate: only an unmistakable short yes may pass it."""
+    from tars.voice.commands import parse_yes_no
+
+    assert parse_yes_no(text) is not True
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Yes", "yes.", "Yes please", "go ahead", "Go ahead!", "do it", "Yeah go ahead", "okay sure", "Sure thing",
+     "haan", "yes, of course", "Confirm", "sounds good", "absolutely"],
+)  # fmt: skip
+def test_real_yeses_still_approve(text):
+    from tars.voice.commands import parse_yes_no
+
+    assert parse_yes_no(text) is True
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "No.",
+        "no, don't",
+        "not yet",
+        "wait",
+        "stop",
+        "nope",
+        "yes actually no",
+        "yeah nahi",
+        "cancel that",
+    ],
+)
+def test_noes_are_noes(text):
+    from tars.voice.commands import parse_yes_no
+
+    assert parse_yes_no(text) is False

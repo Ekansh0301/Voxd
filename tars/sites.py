@@ -7,11 +7,15 @@ are only ever opened.
 """
 
 import difflib
+import ipaddress
+import posixpath
 import re
+import socket
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 from tars.config import layered, merge, read_yaml
 from tars.paths import DATA
@@ -65,12 +69,47 @@ def _phon(text: str) -> str:
     return re.sub(r"(.)\1+", r"\1", s)
 
 
-def _host_path(url: str) -> tuple[str, str]:
-    if "://" not in url:
+def _parse(url: str) -> tuple[str, str, str]:
+    """(scheme, host, path) after the tricks that make one address look like another are undone:
+    surrounding spaces, backslashes, `//host`, percent-escaped or full-width dots, a trailing dot, case.
+    """
+    url = url.strip().replace("\\", "/")
+    if url.startswith("//"):
+        url = "https:" + url
+    elif "://" not in url and not re.match(
+        r"^(view-source|blob|data|javascript|file|about):", url, re.I
+    ):
         url = "https://" + url
+    if re.match(r"^(view-source|blob):", url, re.I):  # they wrap another address: judge that one
+        url = url.split(":", 1)[1]
     p = urlparse(url)
-    host = (p.hostname or "").lower()
-    return host.removeprefix("www."), p.path or "/"
+    host = unquote(p.hostname or "")
+    host = unicodedata.normalize("NFKC", host).lower().rstrip(".")
+    try:
+        host = host.encode("idna").decode("ascii")
+    except UnicodeError:
+        pass
+    path = posixpath.normpath(unquote(p.path or "/")).lower()
+    return p.scheme.lower(), host.removeprefix("www."), path
+
+
+def _host_path(url: str) -> tuple[str, str]:
+    _, host, path = _parse(url)
+    return host, path
+
+
+def _is_local(host: str) -> bool:
+    """Loopback, private and link-local hosts, in any spelling (2130706433, 0x7f.1, ::1): TARS's own
+    servers (model, avatar socket) and the user's network are not the web."""
+    if host in ("localhost", "") or host.endswith((".localhost", ".local", ".internal")):
+        return True
+    try:
+        if host.isdigit() or host.lower().startswith("0x") or host.count(".") == 3:
+            host = socket.inet_ntoa(socket.inet_aton(host))  # 2130706433, 0x7f000001, 127.1
+        ip = ipaddress.ip_address(host.strip("[]"))
+    except (ValueError, OSError):
+        return False
+    return ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_unspecified
 
 
 class SiteRegistry:
@@ -97,11 +136,13 @@ class SiteRegistry:
         best: tuple[int, Optional[Site]] = (-1, None)
         for site in self.sites.values():
             for rule in site.match:
-                r_host, _, r_path = rule.lower().removeprefix("www.").partition("/")
+                r_host, _, r_path = rule.strip().lower().removeprefix("www.").partition("/")
                 if host != r_host and not host.endswith("." + r_host):
                     continue
-                if r_path and not path.lstrip("/").startswith(r_path):
-                    continue
+                if r_path:
+                    r_path = "/" + r_path.strip("/")
+                    if path != r_path and not path.startswith(r_path + "/"):
+                        continue
                 if len(rule) > best[0]:
                     best = (len(rule), site)
         return best[1]
@@ -110,7 +151,14 @@ class SiteRegistry:
         need = ACTION_LEVEL.get(action)
         if need is None:
             raise ValueError(f"unknown browser action '{action}'")
+        scheme, host, _ = _parse(url)
         site = self.site_for_url(url)
+        if scheme not in ("http", "https"):
+            return Decision(
+                False, f"{scheme or 'that'} addresses aren't websites: not allowed", site
+            )
+        if _is_local(host) and site is None:
+            return Decision(False, f"{host} is on this computer or your network: not allowed", site)
         access = site.access if site else self.default_access
         name = site.key if site else _host_path(url)[0]
         if LEVELS[access] >= LEVELS[need]:

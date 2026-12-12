@@ -111,7 +111,9 @@ async def main():
                     await kb.combo("Enter")
                 await asyncio.sleep(3)
             else:
-                await reg.call(ctx, "open_url", {"url": f"file://{T}/page.html"})
+                subprocess.Popen(
+                    ["xdg-open", f"file://{T}/page.html"]
+                )  # open_url only opens websites
                 await asyncio.sleep(2)
                 w = await front("firefox")
             print(f"\n=== {scene}: front window = {w.label if w else None}")

@@ -36,7 +36,7 @@ BROWSER: tuple[Callable[[], bool], Callable[[str], Awaitable[str]]] | None = Non
 
 
 async def open_url(ctx: Context, url: str) -> str:
-    if not re.match(r"^(https?|file|data|about):", url):
+    if not re.match(r"^https?://", url):
         site = ctx.sites.resolve(url)  # "youtube" -> registry entry
         url = site.url if site else "https://" + url
     decision = ctx.sites.check(url, "open")
