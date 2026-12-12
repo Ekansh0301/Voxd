@@ -9,6 +9,7 @@ the sandbox sets no_new_privs, so sudo and setuid binaries cannot elevate.
 
 import asyncio
 import contextlib
+import os
 import shlex
 import shutil
 from pathlib import Path
@@ -29,7 +30,11 @@ def sandbox_argv(cmd: str, home: Path, writable: bool) -> list[str]:
     argv += ["--bind" if writable else "--ro-bind", str(home), str(home)]
     argv += ["--setenv", "HOME", str(home)]  # "~" = the home TARS works in (a temp one in evals)
     if not writable:
-        argv += ["--unshare-net"]
+        argv += [
+            "--unshare-net",
+            "--tmpfs",
+            f"/run/user/{os.getuid()}",
+        ]  # no session bus for T0 commands
     if not writable:  # tools that write caches (mypy, ruff, pylint) use the sandbox's /tmp
         for var, val in (("XDG_CACHE_HOME", "/tmp/.cache"), ("MYPY_CACHE_DIR", "/tmp/.mypy_cache"),
                          ("RUFF_CACHE_DIR", "/tmp/.ruff_cache"), ("PYLINTHOME", "/tmp/.pylint"),
@@ -78,7 +83,7 @@ async def run_command(ctx: Context, command: str, timeout: int = 30) -> str:
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
     )  # fmt: skip
     try:
-        out, _ = await asyncio.wait_for(proc.communicate(), timeout=min(timeout, 300))
+        out, flooded = await asyncio.wait_for(_collect(proc), timeout=min(timeout, 300))
     except asyncio.CancelledError:  # stopped by the user: don't leave it running
         with contextlib.suppress(ProcessLookupError):
             proc.kill()
@@ -87,9 +92,34 @@ async def run_command(ctx: Context, command: str, timeout: int = 30) -> str:
         proc.kill()
         return f"error: timed out after {timeout}s"
     text = out.decode("utf-8", errors="replace").strip()
+    if flooded:
+        text += "\n… (output stopped: the command printed far too much)"
     if len(text) > MAX_OUTPUT:
         text = text[:MAX_OUTPUT] + f"\n… ({len(text) - MAX_OUTPUT} more characters)"
     return f"exit code {proc.returncode}\n{text or '(no output)'}"
+
+
+FLOOD = 2_000_000  # bytes: `cat /dev/zero` must not fill the voice service's memory
+
+
+async def _collect(proc) -> tuple[bytes, bool]:
+    """The command's output, stopping (and killing it) once it prints more than FLOOD bytes."""
+    buf = bytearray()
+    assert proc.stdout
+    while chunk := await proc.stdout.read(65536):
+        buf += chunk
+        if len(buf) > FLOOD:
+            proc.kill()
+            with contextlib.suppress(
+                TimeoutError
+            ):  # discard what is still queued so the pipe can close
+                async with asyncio.timeout(3):
+                    while await proc.stdout.read(65536):
+                        pass
+                    await proc.wait()
+            return bytes(buf[:FLOOD]), True
+    await proc.wait()
+    return bytes(buf), False
 
 
 def register(reg: Registry):

@@ -60,3 +60,52 @@ def test_not_send_combos(combo):
 
 def test_plain_enter():
     assert is_plain_enter("Return") and not is_plain_enter("ctrl+enter")
+
+
+def test_hidden_config_files_are_not_writable(tmp_path):
+    from tars.agent.policy import check_write
+
+    for name in (".bash_profile", ".gitconfig", ".zshenv", ".ssh/config", ".config/x"):
+        with pytest.raises(Denied):
+            check_write(tmp_path / name, tmp_path)
+    check_write(tmp_path / "notes.txt", tmp_path)
+
+
+def test_snap_firefox_profile_is_secret(tmp_path):
+    from tars.agent.policy import check_read
+
+    with pytest.raises(Denied):
+        check_read(tmp_path / "snap/firefox/common/.mozilla/firefox/p/logins.json", tmp_path)
+
+
+def test_copy_never_carries_secrets_or_recurses(tmp_path):
+    import asyncio
+
+    from tars.tools import files
+
+    (tmp_path / "proj/.ssh").mkdir(parents=True)
+    (tmp_path / "proj/.ssh/id_rsa").write_text("k")
+    (tmp_path / "proj/a.txt").write_text("a")
+
+    class Ctx:
+        home = tmp_path
+
+    asyncio.run(files.copy_path(Ctx(), "proj", "bk"))  # type: ignore[arg-type]
+    assert (tmp_path / "bk/a.txt").exists() and not (tmp_path / "bk/.ssh").exists()
+    with pytest.raises(Denied):
+        asyncio.run(files.copy_path(Ctx(), "proj", "proj/inner"))  # type: ignore[arg-type]
+
+
+def test_a_flood_of_output_is_cut_off():
+    import asyncio
+
+    from tars.tools import shell
+
+    async def go():
+        p = await asyncio.create_subprocess_exec(
+            "yes", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT
+        )
+        return await shell._collect(p)
+
+    out, flooded = asyncio.run(go())
+    assert flooded and len(out) <= shell.FLOOD

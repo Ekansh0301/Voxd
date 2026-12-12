@@ -6,7 +6,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from tars.agent.policy import check_read, check_write, resolve
+from tars.agent.policy import SECRETS, _is_secret, check_read, check_write, resolve
 from tars.agent.tools import Context, Denied, Registry, Tier, obj
 
 SKIP_DIRS = {".git", "node_modules", "venv", ".venv", "__pycache__", ".cache", "snap", ".local"}
@@ -172,6 +172,9 @@ async def move_path(ctx: Context, source: str, destination: str) -> str:
     return f"moved {_rel(src, ctx)} -> {_rel(dst, ctx)}"
 
 
+SECRET_DIRS = {s for s in SECRETS if "/" not in s}  # .ssh, .gnupg... wherever they sit
+
+
 async def copy_path(ctx: Context, source: str, destination: str) -> str:
     src, dst = resolve(source, ctx.home), resolve(destination, ctx.home)
     check_read(src, ctx.home)
@@ -183,7 +186,13 @@ async def copy_path(ctx: Context, source: str, destination: str) -> str:
         await ctx.require(Tier.T2, f"replace {_rel(dst, ctx)} with a copy of {_rel(src, ctx)}")
     dst.parent.mkdir(parents=True, exist_ok=True)
     if src.is_dir():
-        shutil.copytree(src, dst, dirs_exist_ok=True)
+        if dst.resolve().is_relative_to(src.resolve()):
+            raise Denied("can't copy a folder into itself")
+
+        def skip_secrets(folder: str, names: list[str]) -> list[str]:
+            return [n for n in names if n in SECRET_DIRS or _is_secret(Path(folder) / n, ctx.home)]
+
+        shutil.copytree(src, dst, dirs_exist_ok=True, ignore=skip_secrets)
     else:
         shutil.copy2(src, dst)  # exact bytes and timestamps
     return f"copied {_rel(src, ctx)} -> {_rel(dst, ctx)}"

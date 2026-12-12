@@ -29,8 +29,10 @@ async def window(title: str = "") -> tuple[Path, dict] | None:
     for sock in RUNTIME.glob("tars-vscode-*.sock"):
         try:
             found.append((sock, await _ask(sock, "state")))
-        except (OSError, TimeoutError, json.JSONDecodeError):
+        except (ConnectionRefusedError, FileNotFoundError):
             sock.unlink(missing_ok=True)  # left over from a closed window
+        except (OSError, TimeoutError, json.JSONDecodeError):
+            pass  # a busy window: leave its socket alone
     if not found:
         return None
     parts = [p.strip() for p in title.lstrip("●○ ").split(" - ")]

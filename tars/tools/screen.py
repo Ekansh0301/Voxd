@@ -39,7 +39,7 @@ def _diff(before: str, after: str, limit: int = 12) -> str:
     return "what changed:\n" + "\n".join(changed[:limit]) + extra
 
 
-async def _after_action(wait: float = 0.6) -> str:
+async def _after_action(wait: float = 0.6, sites=None) -> str:
     """Re-read the window after a click/type and say what changed (or which new
     window, e.g. a dialog, took over). Element names stay valid for the next step."""
     await asyncio.sleep(wait)
@@ -55,6 +55,10 @@ async def _after_action(wait: float = 0.6) -> str:
             if match and 1 not in win.states:
                 app, win = match[0]
                 label, same = _last_window, True
+        if sites is not None:  # a click may have landed on a page the user blocked
+            url = await a.doc_url(win)
+            if url and not sites.check(url, "read").allowed:
+                return "(the page now showing is one TARS may not read)"
         await a.tree(win)
         text = a.render(win)
         before = _last_text
@@ -156,7 +160,7 @@ async def _click(ctx: Context, name: str | None, element_id: int | None, observe
         return f"clicked {node.role} {node.name!r} (dry run)"
     async with Atspi() as a:
         result = await a.click(node)
-    return f"{result}\n{await _after_action()}" if observe else result
+    return f"{result}\n{await _after_action(sites=ctx.sites)}" if observe else result
 
 
 CALC_KEYS = {"×": "*", "x": "*", "*": "*", "÷": "/", "/": "/", "−": "-", "-": "-", "+": "+",
@@ -210,7 +214,7 @@ async def type_into(
         return f"typed into {node.role} {node.name!r} (dry run)"
     async with Atspi() as a:
         result = await a.set_text(node, text)
-    return f"{result}\n{await _after_action(0.3)}"
+    return f"{result}\n{await _after_action(0.3, ctx.sites)}"
 
 
 def read_terminal(ctx: Context, lines: int = 80) -> str:

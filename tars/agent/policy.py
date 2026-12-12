@@ -113,6 +113,8 @@ SECRETS = [
     ".ssh", ".gnupg", ".password-store", ".local/share/keyrings", ".mozilla", ".aws",
     ".kube", ".docker/config.json", ".netrc", ".git-credentials", ".config/google-chrome",
     ".config/chromium", ".config/BraveSoftware", ".config/gh/hosts.yml", ".pki",
+    "snap/firefox/common/.mozilla", ".config/Termius", "snap/termius-app", ".npmrc", ".pypirc",
+    ".bash_history", ".zsh_history", ".local/share/tars/remote-desktop.token",
 ]  # fmt: skip
 SECRET_NAMES = ["id_rsa*", "id_ed25519*", "*.pem", "*.key", ".env", ".env.*", "*.kdbx"]
 
@@ -336,20 +338,18 @@ def check_read(path: Path, home: Path) -> None:
         raise Denied(f"{path} holds secrets")
 
 
+# hidden top-level names TARS may write (everything else, .bash_profile, .gitconfig, .ssh..., is
+# configuration that runs code or holds secrets)
+WRITABLE_DOTDIRS = {".tars"}
+
+
 def check_write(path: Path, home: Path) -> None:
     check_read(path, home)
     if not path.resolve().is_relative_to(home.resolve()):
         raise Denied(f"{path} is outside your home folder")
     rel = path.resolve().relative_to(home.resolve())
-    if rel.parts and rel.parts[0] in (
-        ".config",
-        ".local",
-        ".cache",
-        ".bashrc",
-        ".profile",
-        ".zshrc",
-    ):
-        raise Denied(f"{path} is configuration; edit it yourself")
+    if rel.parts and rel.parts[0].startswith(".") and rel.parts[0] not in WRITABLE_DOTDIRS:
+        raise Denied(f"{path} is a hidden configuration file; edit it yourself")
 
 
 def _is_secret(path: Path, home: Path) -> bool:
