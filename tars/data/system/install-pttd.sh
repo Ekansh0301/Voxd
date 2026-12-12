@@ -31,7 +31,7 @@ fi
 
 [[ -n "$SYS" && -n "$PTTD" ]] || { echo "set TARS_PKG (or TARS_SYS and TARS_PTTD)"; exit 1; }
 TRIGGER="${1:-KEY_RIGHTCTRL}"
-[[ "$TRIGGER" =~ ^[A-Z_,]+$ ]] || { echo "bad trigger: $TRIGGER"; exit 1; }
+[[ "$TRIGGER" =~ ^[A-Z0-9_,]+$ ]] || { echo "bad trigger: $TRIGGER"; exit 1; }
 
 install -D -o root -g root -m 0755 "$PTTD" /usr/local/lib/tars/tars-pttd.py
 sed "s|@USER@|$USER_NAME|g" "$SYS/tars-pttd.socket.in" > "$UNITS/tars-pttd.socket"

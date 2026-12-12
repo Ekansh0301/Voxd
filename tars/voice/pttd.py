@@ -118,6 +118,7 @@ def main():
         line = (json.dumps({"ptt": event, "t": time.time()}) + "\n").encode()
         for c in clients[:]:
             try:
+                c.settimeout(0.5)  # a stopped client must not freeze every key
                 c.sendall(line)
             except OSError:
                 clients.remove(c)
@@ -141,7 +142,11 @@ def main():
                 conn, _ = server.accept()
                 clients.append(conn)
             elif isinstance(fd, socket.socket):  # a client hung up (they never send)
-                if not fd.recv(64):
+                try:
+                    gone = not fd.recv(64)
+                except OSError:  # reset with events unread
+                    gone = True
+                if gone:
                     clients.remove(fd)
                     fd.close()
             else:
@@ -151,6 +156,9 @@ def main():
                     log(f"lost {devices[fd]}")
                     os.close(fd)
                     del devices[fd]
+                    if state.held is not None:  # its release will never come
+                        state.held, state.cancelled = None, False
+                        broadcast("cancel")
                     continue
                 for off in range(0, len(data) - EVENT.size + 1, EVENT.size):
                     _, _, etype, code, value = EVENT.unpack_from(data, off)
