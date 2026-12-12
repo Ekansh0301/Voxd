@@ -86,7 +86,8 @@ def _fit(messages: list[dict], budget: int) -> None:
 
 # Tools whose output can carry someone else's text (files, pages, screens, terminals).
 UNTRUSTED = {"read_file", "web_read", "read_page", "web_search", "screen_context", "read_screen",
-             "read_terminal", "look_at_screen", "recall", "list_tasks"}  # fmt: skip
+             "read_terminal", "look_at_screen", "recall", "list_tasks", "ask_ai", "deep_research",
+             "search_documents", "search_code", "find_files", "list_dir", "web_tabs", "run_command"}  # fmt: skip
 
 
 def _mentioned(args: dict, request: str) -> bool:

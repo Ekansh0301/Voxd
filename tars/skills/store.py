@@ -54,7 +54,7 @@ FIXED = {"a", "an", "the", "my", "me", "to", "in", "on", "of", "for", "and", "is
          "open", "play", "ask", "tell", "find", "show", "set", "search", "look", "up", "go", "it",
          "this", "that", "from", "with", "at", "by", "about", "some", "your", "i", "be", "do"}  # fmt: skip
 NEVER_LEARN = {"edit_file", "write_file", "undo_edit", "remember", "forget", "create_routine",
-               "forget_routine", "list_routines", "click_on_screen", "web_switch", "recall"}  # fmt: skip
+               "forget_routine", "list_routines", "click_on_screen", "web_switch", "recall", "trash_path", "move_path", "run_command"}  # fmt: skip
 FAILURE = re.compile(
     r"\b(couldn'?t|can'?t|cannot|unable|failed|sorry|not able|didn'?t work|error)\b", re.I
 )

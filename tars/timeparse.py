@@ -12,15 +12,17 @@ DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sun
 
 def parse_when(text: str, now: datetime | None = None) -> datetime | None:
     now = now or datetime.now().astimezone()
-    t = text.strip().lower().replace(".", "")
+    t = text.strip().lower().replace("a.m.", "am").replace("p.m.", "pm")
     try:
         dt = datetime.fromisoformat(text.strip())
         return dt if dt.tzinfo else dt.replace(tzinfo=now.tzinfo)
     except ValueError:
         pass
-    if m := re.fullmatch(r"in (\d+|an?|half an?) ?(minute|min|hour|hr|day)s?", t):
+    if m := re.fullmatch(r"in (\d+(?:\.\d+)?|an?|half an?) ?(minute|min|hour|hr|day)s?", t):
         count, unit = m.group(1), m.group(2)[0]  # unit: m / h / d
         amount = 0.5 if count.startswith("half") else 1.0 if count in ("a", "an") else float(count)
+        if amount > 3650:  # ten years in days: no real reminder, and bigger overflows timedelta
+            return None
         return (
             now
             + {

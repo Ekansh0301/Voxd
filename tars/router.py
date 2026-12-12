@@ -88,7 +88,9 @@ def _youtube(text: str) -> Route | None:
         rf"{POLITE}(?:search youtube for|search for (.+?) on youtube|look up (.+?) on youtube)(?: (.+?))?{TAIL}",
         text,
     ):
-        q = next(g for g in m.groups() if g)
+        q = next((g for g in m.groups() if g), None)
+        if q is None:  # "search youtube for" with nothing after it: let the model ask
+            return None
         return Route(
             "open_site",
             {"site": "youtube", "action": "search", "query": q.strip()},

@@ -13,10 +13,11 @@ def redact(text: str, profile: dict[str, str] | None = None) -> tuple[str, dict[
     mapping: dict[str, str] = {}
     out = text
     for key, value in sorted((profile or {}).items(), key=lambda kv: -len(kv[1])):
-        if len(value) >= 3 and re.search(re.escape(value), out, re.I):
+        word = rf"(?<!\w){re.escape(value)}(?!\w)"  # "Ravi" must not hit "gravity"
+        if len(value) >= 3 and re.search(word, out, re.I):
             tag = f"[{key.upper()}]"
             mapping[tag] = value
-            out = re.sub(re.escape(value), tag, out, flags=re.I)
+            out = re.sub(word, tag, out, flags=re.I)
     for pattern, label in ((EMAIL, "EMAIL"), (PHONE, "PHONE"), (LONG_NUMBER, "NUMBER")):
         for i, found in enumerate(dict.fromkeys(pattern.findall(out)), 1):
             tag = f"[{label}{i}]"

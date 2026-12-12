@@ -104,6 +104,8 @@ class Registry:
         tool = self.tools.get(name)
         if tool is None:
             return f"error: no tool named {name!r}"
+        if not isinstance(args, dict):
+            args = {"_raw": str(args)}
         if "_raw" in args:
             return f"error: arguments were not valid JSON: {args['_raw'][:200]}"
         try:

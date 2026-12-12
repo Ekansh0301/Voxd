@@ -66,6 +66,8 @@ async def stream_turn(
                 args = json.loads(c["args"] or "{}")
             except json.JSONDecodeError:
                 args = {"_raw": c["args"]}
+            if not isinstance(args, dict):  # null, [], "text"
+                args = {"_raw": c["args"]}
             parsed.append(
                 {"id": c["id"] or f"call_{len(parsed)}", "name": c["name"], "arguments": args}
             )
