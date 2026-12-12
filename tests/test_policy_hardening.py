@@ -39,3 +39,24 @@ def test_path_named_programs_need_approval(cmd):
 @pytest.mark.parametrize("cmd", ["ls -la", "grep -r rm .", "git status", "echo rm"])
 def test_plain_reads_are_still_free(cmd):
     assert classify_command(cmd, HOME)[0] == Tier.T0
+
+
+from tars.agent.policy import is_plain_enter, is_send_combo  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "combo",
+    ["ctrl+enter", "Ctrl+Return", "control+NumpadEnter", "ctrl+shift+enter", "shift+ctrl+enter",
+     "alt+enter", "Cmd+Enter", "meta+KP_Enter"],  # fmt: skip
+)
+def test_send_combos(combo):
+    assert is_send_combo(combo)
+
+
+@pytest.mark.parametrize("combo", ["enter", "shift+enter", "ctrl+a", "ctrl++", "ctrl+,"])
+def test_not_send_combos(combo):
+    assert not is_send_combo(combo)
+
+
+def test_plain_enter():
+    assert is_plain_enter("Return") and not is_plain_enter("ctrl+enter")

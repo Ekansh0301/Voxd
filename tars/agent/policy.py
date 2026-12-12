@@ -150,6 +150,20 @@ def _command_words(cmd: str) -> list[list[str]]:
 
 
 SYSTEM_BINS = {"/usr/bin", "/bin", "/usr/local/bin", "/usr/sbin", "/sbin"}  # root-owned
+ENTER_KEYS = {"enter", "return", "kp_enter", "numpadenter", "numpad_enter", "kpenter"}
+SEND_MODIFIERS = {"ctrl", "control", "meta", "cmd", "command", "super", "alt", "option"}
+
+
+def is_send_combo(combo: str) -> bool:
+    """Enter or Return held with Ctrl, Alt, Meta or Super, in any order or spelling: sends in most chats."""
+    parts = [p for p in re.split(r"\+(?=.)", combo.lower().replace(" ", "")) if p]
+    return bool(parts) and parts[-1] in ENTER_KEYS and bool(SEND_MODIFIERS & set(parts[:-1]))
+
+
+def is_plain_enter(key: str) -> bool:
+    return key.lower().replace(" ", "") in ENTER_KEYS
+
+
 WRAPPERS = {"xargs", "timeout", "nice", "ionice", "nohup", "env", "command", "time", "stdbuf",
             "setsid", "watch", "busybox", "exec", "builtin"}  # fmt: skip
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "fish"}

@@ -14,6 +14,7 @@ Keystrokes go wherever the focus is, so every call first checks what has it:
 
 import asyncio
 
+from tars.agent.policy import is_send_combo
 from tars.agent.tools import Context, Denied, Registry, Tier, obj
 from tars.perception.atspi import ACTIVE, FOCUSED, Atspi, Node
 from tars.perception.keyboard import InputError, Keyboard, parse_combo
@@ -21,7 +22,6 @@ from tars.perception.windows import NoExtension, activate, find, list_windows
 
 TERMINALS = ("ghostty", "gnome-terminal", "kgx", "ptyxis", "konsole", "xterm", "alacritty",
              "kitty", "wezterm", "tilix", "terminator", "termius")  # fmt: skip
-SENDING = {"ctrl+enter", "control+enter", "ctrl+return", "control+return", "meta+enter"}
 CLOSING = {"alt+f4", "ctrl+w", "ctrl+q", "control+w", "control+q", "ctrl+shift+w", "ctrl+shift+q"}
 
 
@@ -66,9 +66,9 @@ async def _target(ctx: Context, window: str) -> str:
     async with Atspi() as a:
         wins = [(app, w) for app, w in await a.windows() if ACTIVE in w.states]
         if not wins:
-            if window and not focused_by_extension:
-                raise Denied(f"can't tell which window has focus, so not typing into {window!r}")
-            return window or "the focused window"
+            raise Denied(
+                "can't tell which window or field has focus (it exposes nothing), so not typing"
+            )
         app, win = wins[0]
         label = f"{app}: {win.name}" if win.name else app
         if window and not focused_by_extension and _squash(window) not in _squash(label):
@@ -85,6 +85,12 @@ async def _target(ctx: Context, window: str) -> str:
             if focused.role == "terminal":
                 raise Denied("the focus is in a terminal; use run_command instead")
         url = await a.doc_url(win)
+        if (
+            url and focused is None
+        ):  # a web page whose focused field isn't visible to us: could be a password
+            raise Denied(
+                "can't tell which field on the page has focus, so not typing; click a field first"
+            )
         if url and not ctx.sites.check(url, "type").allowed:
             raise Denied(ctx.sites.check(url, "type").reason)
     return label
@@ -92,7 +98,7 @@ async def _target(ctx: Context, window: str) -> str:
 
 async def _guard_combo(ctx: Context, combo: str) -> None:
     k = combo.lower().replace(" ", "")
-    if k in SENDING:
+    if is_send_combo(combo):
         await ctx.require(Tier.T3, f"press {combo} (often sends)")
     elif k in CLOSING:
         await ctx.require(Tier.T2, f"press {combo} (closes a window or tab)")
@@ -102,6 +108,8 @@ async def type_text(ctx: Context, text: str, then_key: str = "", window: str = "
     if then_key:
         parse_combo(then_key)  # validate before typing anything
         await _guard_combo(ctx, then_key)
+    if "\n" in text:  # a newline presses Enter, which sends in chats and forms
+        await ctx.require(Tier.T3, f"type {len(text)} characters including a new line (may send)")
     ctx.actions.append(f"type {len(text)} chars" + (f" + {then_key}" if then_key else ""))
     if not ctx.desktop:
         return f"typed {len(text)} characters (dry run)"

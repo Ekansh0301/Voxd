@@ -21,6 +21,7 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
+from tars.agent.policy import is_plain_enter, is_send_combo
 from tars.agent.tools import Context, Denied, Registry, Tier, obj
 from tars.mcp.client import MCPServer
 from tars.paths import DATA, TARS_HOME
@@ -348,6 +349,15 @@ async def _act(name: str, args: dict, timeout: float = 20) -> str:
     return out
 
 
+def _refuse_sensitive(label: str) -> None:
+    from tars.tools.forms import NEVER
+
+    if NEVER.search(label):
+        raise Denied(
+            f"{label!r} looks like a password, card, OTP or ID field: please fill it yourself"
+        )
+
+
 async def _fill_by_label(ctx: Context, url: str, label: str, text: str) -> str:
     """Focus a script-found field by its label and type into it with real keystrokes."""
     s = await _ready()
@@ -360,6 +370,7 @@ async def _fill_by_label(ctx: Context, url: str, label: str, text: str) -> str:
         raise ValueError(f"nothing named {label!r} on the page; web_read again")
     if '"password"' in kind:
         raise Denied("TARS never types passwords; please enter it yourself")
+    _refuse_sensitive(label)
     ctx.actions.append(f"web fill {label!r}")
     await _act("press_key", {"key": "Control+a"})
     await _act("type_text", {"text": text}, timeout=10 + len(text) / 20)
@@ -373,11 +384,32 @@ async def web_fill(ctx: Context, name: str, text: str) -> str:
     uid = _uid(name)
     if await _field_type(uid) in ("password", "hidden"):
         raise Denied("TARS never types passwords; please enter it yourself")
+    _refuse_sensitive(next((k for k, v in _names.items() if v == uid), name))
     ctx.actions.append(f"web fill {name!r}")
     return (
         await _act("fill_by_uid", {"uid": uid, "value": text}, timeout=10 + len(text) / 20)
         + f" on {short(url)}"
     )
+
+
+SENDS_JS = """() => { const e = document.activeElement; if (!e) return 'unknown';
+  const multi = e.tagName === 'TEXTAREA' || e.isContentEditable;
+  const f = e.form; const posts = f && (f.method || '').toLowerCase() === 'post';
+  return (multi || posts) ? 'sends' : 'plain'; }"""
+
+
+async def _confirm_enter(ctx: Context, key: str) -> None:
+    """Enter can send a message, post a form or place an order: ask, except in a plain search box
+    and in the chat box of a web AI the user set up (ask_ai types its question there)."""
+    url = await _current_url()
+    site = ctx.sites.site_for_url(url)
+    if site is not None and site.web_ai and not is_send_combo(key):
+        return
+    if not is_send_combo(key):
+        out = await (await _ready()).call_tool("evaluate_script", {"function": SENDS_JS})
+        if '"plain"' in out:
+            return
+    await ctx.require(Tier.T3, f"press {key} on {short(url)} (often sends)")
 
 
 async def web_type(ctx: Context, text: str, then_key: str = "") -> str:
@@ -387,8 +419,8 @@ async def web_type(ctx: Context, text: str, then_key: str = "") -> str:
     )
     if '"password"' in focused:
         raise Denied("the focused field is a password field; please type it yourself")
-    if then_key.lower().replace(" ", "") in ("control+enter", "ctrl+enter", "meta+enter"):
-        await ctx.require(Tier.T3, "type and press Ctrl+Enter (often sends)")
+    if then_key and (is_send_combo(then_key) or is_plain_enter(then_key)):
+        await _confirm_enter(ctx, then_key)
     ctx.actions.append(f"web type {len(text)} chars")
     if then_key:
         await _remember_before_submit()
@@ -398,10 +430,9 @@ async def web_type(ctx: Context, text: str, then_key: str = "") -> str:
 
 async def web_key(ctx: Context, key: str) -> str:
     await _check(ctx, "type")
-    k = key.lower().replace(" ", "")
-    if k in ("control+enter", "ctrl+enter", "meta+enter"):
-        await ctx.require(Tier.T3, f"press {key} (often sends)")
-    if k in ("enter", "return"):
+    if is_send_combo(key) or is_plain_enter(key):
+        await _confirm_enter(ctx, key)
+    if is_plain_enter(key):
         await _remember_before_submit()
     return await _act("press_key", {"key": key})
 

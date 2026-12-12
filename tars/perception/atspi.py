@@ -51,7 +51,9 @@ TEXTUAL = {
 }
 SKIP = {"scroll bar", "separator", "filler", "panel", "redundant object", "invalid"}
 RISKY_WORDS = ("send", "submit", "delete", "remove", "buy", "pay", "post", "publish", "confirm",
-               "install", "uninstall", "format", "empty trash", "sign out", "log out", "transfer")  # fmt: skip
+               "install", "uninstall", "format", "empty trash", "sign out", "log out", "transfer",
+               "place order", "checkout", "check out", "purchase", "order now", "merge", "comment", "subscribe",
+               "donate", "withdraw", "reply", "tweet", "book now", "apply now", "register")  # fmt: skip
 
 
 @dataclass
