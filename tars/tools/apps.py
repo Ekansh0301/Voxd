@@ -19,6 +19,7 @@ Apps come from three layers: tars/data/apps.yaml, the packs that are on, and you
 
 import asyncio
 import difflib
+import logging
 import shlex
 import shutil
 import subprocess
@@ -32,6 +33,8 @@ from tars.config import merge, read_yaml
 from tars.paths import CONFIG_DIR, DATA
 from tars.timeparse import parse_when
 from tars.tools.files import missing
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -58,11 +61,15 @@ class AppRegistry:
         for pack in packs.active():
             merged = merge(merged, {"apps": pack.apps})
         merged = merge(merged, read_yaml(path or CONFIG_DIR / "apps.yaml"))
-        self.apps = {
-            k: App(key=k, **{**v, "launch": [a.replace("{data}", str(DATA)) for a in v["launch"]]})
-            for k, v in (merged.get("apps") or {}).items()
-            if not v.get("disabled")
-        }
+        self.apps: dict[str, App] = {}
+        for k, v in (merged.get("apps") or {}).items():
+            if not isinstance(v, dict) or v.get("disabled"):
+                continue
+            try:
+                launch = [str(a).replace("{data}", str(DATA)) for a in v["launch"]]
+                self.apps[k] = App(key=k, **{**v, "launch": launch})
+            except (KeyError, TypeError) as e:  # one bad entry mustn't break every app tool
+                log.warning("apps.yaml: skipping %r (%s)", k, e)
 
     def resolve(self, name: str) -> App | None:
         q = name.lower().strip()
@@ -88,7 +95,9 @@ def _spawn(ctx: Context, argv: list[str], what: str, cwd: Path | None = None) ->
         )  # fmt: skip
 
 
-def launch(ctx: Context, app: App, extra: list[str] | None = None) -> str:
+def launch(ctx: Context, app: App | None, extra: list[str] | None = None) -> str:
+    if app is None:
+        raise Denied("that app is turned off or not set up (tars apps list)")
     if app.access == "blocked":
         raise Denied(f"{app.key} is blocked for TARS")
     _spawn(ctx, app.launch + (extra or []), f"launch {app.key} {' '.join(extra or [])}".strip())
@@ -214,6 +223,8 @@ def register(reg: Registry, apps: AppRegistry):
                 known = ", ".join(f"{a}: {c}" for a, c in commands)
                 return f"error: no command {command!r} for {app!r}; there is: {known}"
             assert found is not None  # spec exists only for a found app
+            if any(str(part).startswith("{text}") for part in spec["run"]) and text.startswith("-"):
+                return "error: text can't start with '-' (it would be read as an option)"
             argv = [str(part).replace("{text}", text) for part in spec["run"]]
             what = f"{found.key} {command}" + (f" {text!r}" if text else "")
             if spec.get("ask", True):

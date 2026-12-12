@@ -44,7 +44,7 @@ async def _termius_hosts(a: Atspi) -> dict[str, Node]:
 
 
 async def termius_connect(ctx: Context, host: str) -> str:
-    app = AppRegistry().apps["termius"]
+    app = AppRegistry().apps.get("termius")
     ctx.actions.append(f"termius connect {host}")
     if not ctx.desktop:
         return f"connecting to {host} in Termius (dry run)"

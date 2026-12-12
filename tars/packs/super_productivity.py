@@ -42,7 +42,7 @@ async def _sp_up() -> bool:
 async def _sp_ready(ctx: Context) -> bool:
     if await _sp_up():
         return True
-    launch(ctx, AppRegistry().apps["superproductivity"])
+    launch(ctx, AppRegistry().apps.get("superproductivity"))
     for _ in range(30):
         await asyncio.sleep(1)
         if await _sp_up():

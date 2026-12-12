@@ -22,7 +22,7 @@ def vscode_open(ctx: Context, path: str, line: int | None = None) -> str:
     check_read(p, ctx.home)
     if not p.exists():
         return missing(p, ctx)
-    code = AppRegistry().apps["vscode"]
+    code = AppRegistry().apps.get("vscode")
     extra = ["-g", f"{p}:{line}"] if line and p.is_file() else [str(p)]
     launch(ctx, code, extra)
     return f"opened {p.name} in VS Code" + (f" at line {line}" if line else "")

@@ -9,6 +9,9 @@ if ss -ltnH 2>/dev/null | grep -q '127.0.0.1:8765 '; then  # its avatar bus is u
     exit 0
 fi
 cd "$REPO" || exit 1
+case "${1:-}" in  # `tars setup`, `tars doctor`, ...: the command-line tool, not the voice service
+    setup | doctor | uninstall | apps | sites | avatar | version) exec .venv/bin/python -m tars "$@" ;;
+esac
 if [ -t 1 ]; then
     exec .venv/bin/python -m tars.voice "$@"
 fi
