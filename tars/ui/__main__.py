@@ -246,10 +246,11 @@ def main():
         except json.JSONDecodeError:
             return
         if msg.get("type") == "step":
+            steps_timer.stop()  # a new turn started: the old turn's timer mustn't wipe its steps
             on_step(msg)
             return
         if msg.get("type") == "steps_end":
-            QTimer.singleShot(4000, clear_steps)  # a moment to see how it went
+            steps_timer.start()  # a moment to see how it went
             return
         if msg.get("type") == "subtitle":
             who = msg.get("who")
@@ -270,6 +271,18 @@ def main():
             if state == "idle" and caption.isVisible():
                 hide_timer.start()  # fade out a while after it finishes talking
 
+    steps_timer = QTimer()
+    steps_timer.setSingleShot(True)
+    steps_timer.setInterval(4000)
+    steps_timer.timeout.connect(clear_steps)
+
+    def on_disconnected():  # the service is gone: no stale state, no "in control" border
+        border.setVisible(False)
+        if isinstance(view, OrbWidget):
+            view.set_state("offline", "")
+        tray.setToolTip("TARS: not running")
+
+    sock.disconnected.connect(on_disconnected)
     sock.textMessageReceived.connect(on_message)
     sock.open(QUrl(args.ws))
 
