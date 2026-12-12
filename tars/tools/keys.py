@@ -13,6 +13,7 @@ Keystrokes go wherever the focus is, so every call first checks what has it:
 """
 
 import asyncio
+import re
 
 from tars.agent.policy import is_send_combo
 from tars.agent.tools import Context, Denied, Registry, Tier, obj
@@ -125,7 +126,7 @@ async def type_text(ctx: Context, text: str, then_key: str = "", window: str = "
 
 
 async def press_keys(ctx: Context, keys: str, window: str = "") -> str:
-    combos = [c.strip() for c in keys.split(",") if c.strip()]
+    combos = [c.strip() for c in re.split(r"(?<!\+),", keys) if c.strip()]  # "ctrl+," is one chord
     for c in combos:
         parse_combo(c)
         await _guard_combo(ctx, c)

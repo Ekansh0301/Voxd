@@ -30,6 +30,8 @@ POINTER = 2
 BUTTONS = {"left": 0x110, "right": 0x111, "middle": 0x112}  # evdev BTN_*
 
 SPECIAL = {
+    "plus": 0x2B, "comma": 0x2C, "minus": 0x2D, "period": 0x2E, "kp_enter": 0xFF8D,
+    "numpadenter": 0xFF8D,
     "enter": 0xFF0D, "return": 0xFF0D, "tab": 0xFF09, "escape": 0xFF1B, "esc": 0xFF1B,
     "backspace": 0xFF08, "delete": 0xFFFF, "space": 0x20, "home": 0xFF50, "end": 0xFF57,
     "left": 0xFF51, "up": 0xFF52, "right": 0xFF53, "down": 0xFF54,
@@ -57,7 +59,12 @@ def keysym(ch: str) -> int:
 def parse_combo(combo: str) -> list[int]:
     """'ctrl+shift+t' -> [Control_L, Shift_L, t]; 'Enter' -> [Return]."""
     keys = []
-    for part in combo.replace(" ", "").split("+"):
+    spelled = combo.replace(" ", "")
+    last_plus = spelled.endswith("+") and len(spelled) > 1  # "ctrl++" presses the + key
+    parts = (spelled[:-1] if last_plus else spelled).split("+")
+    if last_plus:
+        parts[-1:] = [p for p in (parts[-1], "plus") if p]
+    for part in parts:
         low = part.lower()
         if low in SPECIAL:
             keys.append(SPECIAL[low])

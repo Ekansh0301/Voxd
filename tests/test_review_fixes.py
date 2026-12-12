@@ -85,3 +85,23 @@ def test_form_labels_about_someone_else_are_not_filled():
     for label in ("Father's name", "Parent phone", "Company name", "Username"):
         assert match_field(label, prof) is None, label
     assert match_field("Email ID *", prof) == "email"
+
+
+def test_plus_and_comma_keys_can_be_pressed():
+    from tars.perception.keyboard import parse_combo
+
+    assert parse_combo("ctrl++") == parse_combo("ctrl+plus")
+    assert len(parse_combo("ctrl+,")) == 2 and len(parse_combo("ctrl+KP_Enter")) == 2
+
+
+def test_file_tools_survive_odd_files(tmp_path):
+    import os
+    from types import SimpleNamespace
+
+    from tars.tools import files
+
+    os.symlink(tmp_path / "gone", tmp_path / "dangling")
+    (tmp_path / "a.txt").write_text("x")
+    ctx = SimpleNamespace(home=tmp_path)
+    assert "broken link" in files.list_dir(ctx, "~")  # type: ignore[arg-type]
+    assert "a.txt" in files.find_files(ctx, "", "~")  # type: ignore[arg-type]

@@ -60,7 +60,11 @@ def list_dir(ctx: Context, path: str = "~", show_hidden: bool = False) -> str:
         if e.is_dir():
             lines.append(f"{e.name}/")
         else:
-            st = e.stat()
+            try:
+                st = e.stat()
+            except OSError:  # a dangling link
+                lines.append(f"{e.name}  (broken link)")
+                continue
             when = time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime))
             lines.append(f"{e.name}  {_size(st.st_size)}  {when}")
     more = f"\n… and {len(entries) - 80} more" if len(entries) > 80 else ""
@@ -75,7 +79,8 @@ def read_file(ctx: Context, path: str, start_line: int = 0, end_line: int = 0) -
         return missing(p, ctx)
     if not p.is_file():
         return f"error: {_rel(p, ctx)} is not a file"
-    data = p.read_bytes()[:4_000_000]
+    with p.open("rb") as fh:
+        data = fh.read(4_000_000)  # never the whole of a huge file
     if b"\x00" in data[:2048]:
         return f"{_rel(p, ctx)} is a binary file ({_size(p.stat().st_size)})"
     lines = data.decode("utf-8", errors="replace").splitlines()
@@ -115,7 +120,7 @@ def find_files(ctx: Context, pattern: str, under: str = "~", limit: int = 30) ->
     """Case-insensitive glob on file names, e.g. '*.pdf' or '*report*'."""
     root = resolve(under, ctx.home)
     check_read(root, ctx.home)
-    pat, hits, deadline = pattern.lower(), [], time.monotonic() + 5
+    pat, hits, deadline = pattern.lower().strip() or "*", [], time.monotonic() + 5
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")]
         for name in filenames:
@@ -123,7 +128,14 @@ def find_files(ctx: Context, pattern: str, under: str = "~", limit: int = 30) ->
                 hits.append(Path(dirpath) / name)
         if len(hits) >= limit or time.monotonic() > deadline:
             break
-    hits.sort(key=lambda h: h.stat().st_mtime, reverse=True)
+
+    def mtime(h: Path) -> float:
+        try:
+            return h.stat().st_mtime
+        except OSError:  # gone since it was listed
+            return 0.0
+
+    hits.sort(key=mtime, reverse=True)
     if not hits:
         return f"no files matching {pattern} under {_rel(root, ctx)}"
     return "\n".join(_rel(h, ctx) for h in hits[:limit])
