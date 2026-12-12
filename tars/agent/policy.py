@@ -124,13 +124,22 @@ TRASH_HINT = (
 
 
 def _command_words(cmd: str) -> list[list[str]]:
-    """argv of each command in a pipeline / list (a | b; c && d), env assignments dropped."""
+    """argv of each command in a pipeline / list (a | b; c && d), env assignments dropped.
+    Operators inside quotes ("a;b") don't split."""
+    lexer = shlex.shlex(cmd, posix=True, punctuation_chars=";&|\n")
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    segments: list[list[str]] = [[]]
+    try:
+        for tok in lexer:
+            if set(tok) <= set(";&|\n"):
+                segments.append([])
+            else:
+                segments[-1].append(tok)
+    except ValueError:
+        pass  # an unbalanced quote: classify_command has already refused it
     out = []
-    for seg in re.split(r"\|\||&&|[|;&\n]", cmd):
-        try:
-            words = shlex.split(seg)
-        except ValueError:
-            continue
+    for words in segments:
         while words and (
             "=" in words[0].split("/")[0] or words[0] in ("env", "nohup", "nice", "time", "command")
         ):
@@ -138,6 +147,38 @@ def _command_words(cmd: str) -> list[list[str]]:
         if words:
             out.append(words)
     return out
+
+
+SYSTEM_BINS = {"/usr/bin", "/bin", "/usr/local/bin", "/usr/sbin", "/sbin"}  # root-owned
+WRAPPERS = {"xargs", "timeout", "nice", "ionice", "nohup", "env", "command", "time", "stdbuf",
+            "setsid", "watch", "busybox", "exec", "builtin"}  # fmt: skip
+SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "fish"}
+
+
+def _deletes(argv: list[str], depth: int = 0) -> bool:
+    """Would this command delete for good? Looks through wrappers (xargs rm, timeout 5 rm, sh -c
+    'rm x', find -exec rm) so a deleter can't hide behind another program."""
+    if not argv or depth > 4:
+        return False
+    prog = Path(argv[0]).name
+    if prog in DELETERS:
+        return True
+    if prog == "git" and "clean" in argv and any(a.startswith("-") and "f" in a for a in argv):
+        return True
+    if prog == "find":
+        if "-delete" in argv:
+            return True
+        return any(
+            a in ("-exec", "-execdir", "-ok", "-okdir") and _deletes(argv[i + 1 :], depth + 1)
+            for i, a in enumerate(argv)
+        )
+    if prog in WRAPPERS:
+        return any(_deletes(argv[i:], depth + 1) for i in range(1, len(argv)))
+    if prog in SHELLS:
+        for i, a in enumerate(argv[:-1]):
+            if a.startswith("-") and "c" in a[1:] and not a.startswith("--"):
+                return any(_deletes(w, depth + 1) for w in _command_words(argv[i + 1]))
+    return False
 
 
 def classify_command(cmd: str, home: Path) -> tuple[Tier, str]:
@@ -156,16 +197,7 @@ def classify_command(cmd: str, home: Path) -> tuple[Tier, str]:
     if any(w in NEVER for w in words) or any(Path(w).name in NEVER for w in words):
         raise Denied("needs root or is a disk tool; run it yourself")
     for argv in _command_words(cmd):
-        prog = Path(argv[0]).name
-        if (
-            prog in DELETERS
-            or (prog == "find" and "-delete" in argv)
-            or (
-                prog == "git"
-                and "clean" in argv
-                and any(a.startswith("-") and "f" in a for a in argv)
-            )
-        ):
+        if _deletes(argv):
             raise Denied(TRASH_HINT)
     # Pipelines of read-only commands stay read-only; anything else needs approval.
     if SHELL_CONTROL.search(cmd):
@@ -220,6 +252,8 @@ def _repo_or_net_change(prog: str, argv: list[str]) -> bool:
 
 def _read_only(argv: list[str]) -> bool:
     prog = Path(argv[0]).name
+    if "/" in argv[0] and str(Path(argv[0]).parent) not in SYSTEM_BINS:
+        return False  # `./ls` is a file the model may have just written, not the system's ls
     if prog not in READ_ONLY:
         return False
     if prog in ("python", "python3") and len(argv) >= 3 and argv[1] == "-m":
