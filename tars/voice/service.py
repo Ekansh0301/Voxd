@@ -124,28 +124,48 @@ class VoiceService:
     async def run(self, events: AsyncIterator[str]):
         self._set(IDLE)
         async for ev in events:
-            awaiting_answer = self._approval is not None and not self._approval.done()
-            if ev == "down":
-                if awaiting_answer:
-                    self.player.interrupt()  # stop the question, keep the turn waiting
-                else:
-                    self._press_stopped = self._controlling or bool(
-                        self._turn and not self._turn.done()
-                    )
-                    await self._interrupt()
-                self.recorder.start()
-                self._set(LISTENING)
-            elif ev == "cancel" and self.recorder.active:
+            try:
+                await self._on_event(ev)
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:  # a busy or unplugged microphone must not end the service
+                log.exception("push-to-talk event failed")
                 self.recorder.cancel()
-                self._set(CONFIRMING if awaiting_answer else IDLE, note="cancelled (shortcut)")
-            elif ev == "up" and self.recorder.active:
-                audio = self.recorder.stop()
-                if awaiting_answer:
-                    asyncio.create_task(self._answer_approval(audio))
-                elif self._press_stopped and len(audio) < TAP_SECONDS * 16000:
-                    await self._stopped()  # the kill switch: a tap while TARS was busy
-                else:
-                    self._turn = asyncio.create_task(self._guarded_turn(audio, time.monotonic()))
+                self._set("error", note=str(e)[:120])
+                self._clear_error_later()
+
+    def _clear_error_later(self):
+        async def clear():
+            await asyncio.sleep(5)
+            if self.state == "error":
+                self._set(IDLE)
+
+        asyncio.get_running_loop().create_task(clear())
+
+    async def _on_event(self, ev: str):
+        awaiting_answer = self._approval is not None and not self._approval.done()
+        if ev == "down":
+            if awaiting_answer:
+                self.player.interrupt()  # stop the question, keep the turn waiting
+            else:
+                self._press_stopped = self._controlling or bool(
+                    self._turn and not self._turn.done()
+                )
+                await self._interrupt()
+            self.recorder.start()
+            self._set(LISTENING)
+        elif ev == "cancel" and self.recorder.active:
+            self.recorder.cancel()
+            self._set(CONFIRMING if awaiting_answer else IDLE, note="cancelled (shortcut)")
+        elif ev == "up" and self.recorder.active:
+            audio = self.recorder.stop()
+            if awaiting_answer:
+                asyncio.create_task(self._answer_approval(audio))
+            elif self._press_stopped and len(audio) < TAP_SECONDS * 16000:
+                await self._stopped()  # the kill switch: a tap while TARS was busy
+            else:
+                await self._interrupt()  # never two turns at once (a typed one may have started)
+                self._turn = asyncio.create_task(self._guarded_turn(audio, time.monotonic()))
 
     async def _interrupt(self):
         if self._turn and not self._turn.done() and self._turn is not asyncio.current_task():
@@ -192,7 +212,7 @@ class VoiceService:
         """Timers and other background events speak up when TARS is free."""
 
         async def when_free():
-            while self.state not in (IDLE,) or self.recorder.active:
+            while self.state not in (IDLE, "error") or self.recorder.active:
                 await asyncio.sleep(0.5)
             print(f"tars: {message}", flush=True)
             await self._say(message)
@@ -246,7 +266,7 @@ class VoiceService:
     def submit_text(self, text: str):
         """Typed in the avatar window: an approval answer, or a new turn (no STT)."""
         text = text.strip()
-        if not text:
+        if not text or self.recorder.active:  # mid-hold: the spoken turn is coming
             return
         if text.lower().strip(".! ") in ("stop", "cancel", "stop it"):
             asyncio.get_running_loop().create_task(self.stop())
@@ -280,6 +300,7 @@ class VoiceService:
         except Exception as e:  # e.g. LLM server down: say so on the avatar, keep running
             log.exception("turn failed")
             self._set("error", note=str(e)[:120])
+            self._clear_error_later()
         finally:
             self._control(False)  # the border goes away however the turn ends
             self.on_event({"type": "steps_end"})
@@ -288,7 +309,12 @@ class VoiceService:
         """Run an unambiguous command without the LLM. False = let the agent handle it."""
         t0 = time.monotonic()
         speaking = asyncio.create_task(self._say(route.ack)) if route.ack else None
-        result = await self.registry.call(self.ctx, route.tool, route.args)
+        try:
+            result = await self.registry.call(self.ctx, route.tool, route.args)
+        except BaseException:
+            if speaking:
+                speaking.cancel()
+            raise
         if speaking:
             await speaking
         if result.startswith(("error", "refused")):

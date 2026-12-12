@@ -18,14 +18,22 @@ async def pttd_events(path: str) -> AsyncIterator[str]:
             log.info(f"push-to-talk connected ({path})")
             warned = False
             while line := await reader.readline():
-                event = json.loads(line).get("ptt")
+                try:
+                    msg = json.loads(line)
+                except ValueError:
+                    continue
+                event = msg.get("ptt") if isinstance(msg, dict) else None
                 if event in ("down", "up", "cancel"):
                     yield event
+            yield "cancel"  # the connection dropped (tars-pttd restarted): a held key's "up" is lost
         except (FileNotFoundError, ConnectionRefusedError, PermissionError) as e:
             if not warned:
                 log.warning(f"tars-pttd not reachable at {path} ({e}); install it with "
                             "`tars setup`, or run with --ptt stdin (Enter starts and stops)")  # fmt: skip
                 warned = True
+        except OSError as e:  # e.g. the connection was reset
+            log.info(f"tars-pttd connection lost ({e}); reconnecting")
+            yield "cancel"
         await asyncio.sleep(2)
 
 

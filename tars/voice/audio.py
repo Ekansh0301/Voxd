@@ -15,6 +15,7 @@ class Recorder:
         self._stream: sd.InputStream | None = None
 
     def start(self):
+        self._close()  # a stream left from a lost "up" must not keep recording beside the new one
         self._chunks = []
         self._stream = sd.InputStream(
             samplerate=MIC_RATE, channels=1, dtype="float32", callback=self._cb, blocksize=512
