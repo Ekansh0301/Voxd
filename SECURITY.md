@@ -19,12 +19,12 @@ the design assumes the model *will* sometimes be wrong or be talked into things,
 |---|---|
 | The model does something destructive | Permission tiers in code (`tars/agent/policy.py`, `tools.py`); T2 and T3 actions ask first; shell commands are classified with `shlex` and run in a bubblewrap sandbox (read-only, no network, unless approved) |
 | Text from a page, file or mail tries to give it orders | Tool output is labelled as data; an action nobody asked for, taken right after reading outside text, is asked with a "careful, you didn't ask for this" warning |
-| It leaks secrets | It never reads `~/.ssh`, keyrings, browser profiles or `.env` files (hidden even inside the sandbox) and never types passwords or card, OTP or ID numbers |
+| It leaks secrets | It never reads `~/.ssh`, keyrings, Firefox profiles, Termius settings or `.env` files (hidden even inside the sandbox) and never types passwords or card, OTP or ID numbers |
 | It sends something you didn't mean | Send, submit, pay, post and delete always ask; Ctrl+Enter and closing shortcuts ask |
 | It sends your details to a web AI | Names, emails, phone and ID numbers are replaced by placeholders before sending and restored after |
-| Permanent data loss | Deleting goes to the Trash; `rm` and friends are refused; edits keep a backup |
+| Permanent data loss | Deleting goes to the Trash; `rm` and friends are refused (also behind wrappers such as `xargs` or `sh -c`); edits keep a backup |
 | It controls the computer when you don't expect it | A tap of Right Ctrl stops everything; an orange border shows whenever it clicks or types |
-| Another program abuses TARS's access | Permissions are granted to TARS's own app id only; the avatar bus needs a per-run token; the VS Code sockets are private to your user; the Firefox remote port is localhost-only |
+| Another program abuses TARS's access | Permissions are granted to TARS's own app id only; the avatar bus needs a per-run token; the VS Code sockets are private to your user; the Firefox remote port is localhost-only (see the limits below) |
 
 ### What is trusted
 
@@ -42,6 +42,9 @@ the design assumes the model *will* sometimes be wrong or be talked into things,
 - A 4-billion-parameter model sometimes follows planted text (about 1 in 11 in our injection test). The
   approval question is the backstop, so don't approve something you didn't ask for.
 - Anyone with access to your unlocked session can talk to TARS.
+- Firefox (TARS) listens for remote control on localhost only, but any program running as your user can use it
+  while it is open, and it is your logged-in browser.
+- A shell command you approve runs with network access and is not subject to your blocked sites.
 - Reminder alarms and other background timers run as your user without a prompt.
 - Web AIs (`ask_ai`) are third parties: redaction removes what it recognises, not everything.
 

@@ -39,8 +39,9 @@ flowchart LR
 | `tars/setup/`, `tars/doctor.py`, `tars/cli.py` | The `tars` command: setup, uninstall, doctor, apps, sites |
 | `tars/data/` | The shipped defaults, and the system files (GNOME extension, VS Code extension, key-service units, launcher) |
 
-The second model in `tars/data/tars.yaml` (`scout`, Qwen3.5-0.8B on the CPU) is set up
-and benchmarked but not used yet; it's kept for background checks (Phase 6).
+The second model in `tars/data/tars.yaml` (`scout`, Qwen3.5-0.8B on the CPU) is
+defined and benchmarked, but `tars setup` doesn't download it and nothing uses it yet; it is kept for
+background checks (Phase 6).
 
 ## One turn
 

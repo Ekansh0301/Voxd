@@ -17,7 +17,8 @@ not left to the model. A small model can be talked into things; the policy can't
 
 ## Permission tiers
 
-Every tool has a tier ([TOOLS.md](TOOLS.md) lists them):
+Every tool has a base tier ([TOOLS.md](TOOLS.md) lists them: T0 or T1). The higher tiers are applied
+when a tool is about to do something risky, and the policy decides that from what is being done, not from the tool's name:
 
 | Tier | Examples | What happens |
 |---|---|---|
@@ -34,14 +35,19 @@ Alt+F4 / Ctrl+W.
 
 - **Sites you blocked** (`tars sites block …`, or `access: blocked` in your own `sites.yaml`; see
   [CONFIGURATION.md](CONFIGURATION.md)): never opened, read, clicked or listed in search results, in
-  every tool that can reach the web. TARS blocks nothing by default; what to block is your choice.
+  every browser, research and screen tool (addresses are compared however they are spelled: trailing
+  dots, escaped characters, `view-source:`, redirects). A shell command you approve can still reach any host.
+  TARS blocks nothing by default; what to block is your choice.
   Other sites can be open-only or navigate-only.
 - **Passwords:** TARS never types into password fields, by accessibility role, by
-  the page's own field type, or by the focused field.
-- **Secrets:** `~/.ssh`, keyrings, browser profiles, `.env` files and similar are
-  never read, and are hidden even inside the sandbox.
-- **Permanent deletes:** `rm`, `rmdir`, `unlink`, `find -delete`, `git clean -f`.
-  Deleting goes to the Trash (`trash_path`), so it can be undone.
+  the page's own field type, or by the focused field. When it can't tell which field has focus
+  (an app that exposes nothing to accessibility), it doesn't type at all.
+- **Secrets:** `~/.ssh`, keyrings, the Firefox profiles (normal and snap), Termius settings, shell histories,
+  npm and PyPI tokens, `.env` files and similar are never read, and are hidden even inside the sandbox.
+  Hidden files and folders in your home (`.bash_profile`, `.gitconfig`...) are never written.
+- **Permanent deletes:** `rm`, `rmdir`, `unlink`, `find -delete`, `git clean -f`, also behind `xargs`,
+  `timeout`, `sh -c` or `find -exec`. Deleting goes to the Trash (`trash_path`), so it can be undone.
+  A script you write and approve (for example Python's `os.remove`) is still only asked about.
 - `sudo`, disk tools, piping downloads into a shell.
 - Typing into **terminals** (commands go through the policy instead) and into
   Firefox's own settings pages.
@@ -81,7 +87,7 @@ you never mentioned, right after reading something, the question starts with
 | VS Code (read-only) | active file, Problems, terminal output | `code --uninstall-extension tars.tars-bridge` |
 | Your Firefox | only when started as Firefox (TARS), localhost only | use the normal Firefox launcher |
 
-`tars uninstall` removes all of these in one go (asking before each); `tars doctor` shows which are in place.
+`tars uninstall` removes most of these (asking before each; the accessibility setting, and a window extension installed by the .deb, are left for you); `tars doctor` shows which are in place.
 
 Local connections are private too: the avatar bus needs a per-run token (passed
 in the environment, not on the command line), and the VS Code sockets sit in
@@ -90,5 +96,6 @@ your private runtime folder.
 ## What's stored
 
 `~/.local/share/tars/memory.db` holds facts you asked TARS to remember and past
-turns (for "what did I say about…"). Logs are in `~/.local/share/tars/logs/`. Voice
+turns (for "what did I say about…"). The model server's log is `~/.local/share/tars/llama-swap.log`; `~/.local/share/tars/logs/` holds the
+logs of the Firefox driver. Voice
 clips are saved only if you run `tars --save-audio`. Nothing is uploaded.

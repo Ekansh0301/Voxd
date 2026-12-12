@@ -37,7 +37,7 @@ File contents aren't kept between messages: to explain a file or particular line
 them now (read_file start_line/end_line), never from memory. Pass reminder times in the user's
 own words ("tomorrow at 9"); the current time is given before each message.
 Web pages: open_url (it starts Firefox (TARS) itself), then web_read / web_fill / web_type.
-For the user's sites prefer open_site with a shortcut (YouTube search/play, GitHub notifications, LeetCode problem, QuickRef topic).
+For the user's sites prefer open_site with a shortcut (YouTube search/play, GitHub notifications; more if the user added shortcuts to their sites).
 To look something up: web_search, then read_page (a hidden browser; the user's Firefox stays
 untouched). For questions needing several sources, deep_research, and cite them as [1], [2].
 For the user's own notes and PDFs: search_documents.

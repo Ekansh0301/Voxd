@@ -1,8 +1,8 @@
 # Troubleshooting
 
 Problems met while building TARS on this laptop, and their fixes. TARS logs to the
-terminal you start it from, or to `~/.local/share/tars/logs/tars.log` when started
-from the app icon.
+terminal you start it from (started from the app icon, its output isn't saved). The model
+server logs to `~/.local/share/tars/llama-swap.log`.
 
 ## Installing
 
@@ -16,7 +16,7 @@ flags a wrong Python.)
 
 **It mishears me** ("Telling here Jew" for "tell me a joke"). Usually the microphone
 is clipping: at 100% input volume the built-in mic flattens loud speech, and
-TARS warns about it at startup. Lower it: `wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 45%`.
+TARS warns about it once, after your first loud sentence (`tars doctor` also checks the level). Lower it: `wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 45%`.
 To measure, run `tars --save-audio` for a few phrases; clips go to
 `~/.local/share/tars/recordings/`.
 

@@ -50,7 +50,7 @@ just the named steps.
 | `swap` | downloads llama-swap, which gives TARS one local model address | no | same |
 | `models` | downloads the language model, speech recognition and the voice (sizes shown first; resumable, checksummed) | no | delete `~/.local/share/tars/models` |
 | `server-config` | writes `~/.config/tars/llama-swap.yaml` for your hardware profile, never over an existing one | no | delete the file |
-| `key-service` | installs `tars-pttd`, a small sandboxed service that sees **only the Right Ctrl key** and says down, up or cancelled. No `input` group membership, no other key ever leaves it. Read `tars/voice/pttd.py` first | yes (sudo) | `sudo systemctl disable --now tars-pttd.socket` |
+| `key-service` | installs `tars-pttd`, a small sandboxed service. It reads key events from your keyboards (that is what the system lets it do) but reports only Right Ctrl down, up, or cancelled (another key was pressed meanwhile), over a socket only you can open. It does not add you to the `input` group; no other key leaves the process. Read `tars/voice/pttd.py` first | yes (sudo) | `sudo systemctl disable --now tars-pttd.socket` |
 | `extension` | installs the GNOME extension that lists windows and focuses one, nothing else (log out and in once) | yes | `gnome-extensions disable tars-windows@tars.local` |
 | `launcher` | adds TARS and "Firefox (TARS)" to the application grid | no | delete the two `.desktop` files it names |
 | `accessibility` | turns on GNOME's accessibility setting, which is how apps expose their buttons and text | yes (a setting) | `gsettings set org.gnome.desktop.interface toolkit-accessibility false` |

@@ -20,7 +20,7 @@ Ubuntu 24.04 and 26.04; the GitHub repository is `tars`.
 ## Things to do (once)
 
 - [ ] **Write your profile** for forms and redaction: `~/.config/tars/profile.yaml` (name,
-      email, phone, roll_number, college…; never passwords). Format in [SETUP.md](../SETUP.md) §10.
+      email, phone, roll_number, college…; never passwords). Format: see "Optional pieces" in [SETUP.md](../SETUP.md).
 - [ ] **Record your voice set** for choosing the speech model:
       `.venv/bin/python -m bench.record_commands`, then `.venv/bin/python -m bench.stt_bench`.
       Only 8 test clips exist so far.

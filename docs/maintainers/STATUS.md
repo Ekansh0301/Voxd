@@ -7,7 +7,7 @@ Where TARS stands against the roadmap in [PLAN.md](PLAN.md) §16. Updated 2026-1
 | 0. Foundation and measurement | ✅ done | models chosen by benchmark ([BENCHMARKS.md](../BENCHMARKS.md)) |
 | 1. Voice and avatar | ✅ done (one item open) | key release → first speech ~1.6 s; STT model choice waits for your recordings |
 | 2. Agent core and MCP | ✅ done | tools, policy, approvals, memory |
-| 3. Screen reading and control | ✅ done | live eval 11/12 (target ≥ 65%) |
+| 3. Screen reading and control | ✅ done | live eval 11/12 on the earlier set (target ≥ 65%) |
 | 4. Multi-agent, recursion, skills | ✅ routines done; helper agents proposed to skip | long tasks 6/6, routine replays 4/4 |
 | 5. Capabilities (mail, forms, cloud) | ✅ mostly done; Outlook later | web AIs, research, documents, site shortcuts, forms, patches |
 | 6. Proactive monitoring | not started | |
@@ -83,7 +83,7 @@ Where TARS stands against the roadmap in [PLAN.md](PLAN.md) §16. Updated 2026-1
 - **Research:** `deep_research` reads the top results (plain HTTP first, the hidden
   browser for script-built pages, in parallel) and returns cited passages; ~12 s.
   `search_documents` searches your notes and PDFs (SQLite full-text index).
-- **Site shortcuts** in `config/sites.yaml`: YouTube search/play, GitHub, LeetCode,
+- **Site shortcuts** in a `sites.yaml` (your own `~/.config/tars/sites.yaml`; the defaults ship only a few): YouTube search/play, GitHub, LeetCode,
   QuickRef, LinkedIn; "play X on YouTube" is on the fast path.
 - **Forms:** `fill_form` from `profile.yaml`, review, never submits or fills secrets.
 - **Coding:** `apply_patch` (multi-file, dry run, approval, grouped undo) and
@@ -130,10 +130,10 @@ Where TARS stands against the roadmap in [PLAN.md](PLAN.md) §16. Updated 2026-1
 
 Spotube is gone from this laptop and Audacious is the music player. `play_music` now drives
 Audacious with its own `audtool` command: it reads the playlists, finds the closest song or the
-playlist by name (or a spoken name from `config/apps.yaml`), jumps to it, plays, and checks that it
+playlist by name (or a spoken name from your `~/.config/tars/apps.yaml`), jumps to it, plays, and checks that it
 really started. No clicks, screenshots or window layout. A missing drive is reported by name. Spotube Connect,
 the Spotube database reader and the layout constants are removed. The "play Believer" live task is
-gone from the live eval (11 tasks now; the last full run, 11/12, included it).
+gone from the live eval (10 tasks now; the last full run, 11/12, included it).
 
 ## Installable on any Ubuntu (2026-12-09)
 

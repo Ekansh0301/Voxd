@@ -496,7 +496,7 @@ This replaces ChromaDB, which fixes v1's broken DB and is lighter: **SQLite + FT
 - **Fallback:** if the BiDi connection is down, the Desktop operator reads and acts on Firefox through AT-SPI, which Firefox exposes fully.
 - Navigation, multi-tab work, extraction to tables or markdown, downloads, uploads, waiting for page state, and shopping or booking research up to (not including) payment.
 - Page-level skills for sites you use often (Outlook, YouTube, GitHub, ChatGPT/Gemini/Claude, AI Humanize).
-- **Site registry** ([config/sites.yaml](../../tars/data/sites.yaml), enforced by `tars/sites.py`). Every browser action is checked against your per-site rules before it runs:
+- **Site registry** ([tars/data/sites.yaml](../../tars/data/sites.yaml), enforced by `tars/sites.py`). Every browser action is checked against your per-site rules before it runs:
 
   | Access | Meaning | Your sites |
   |---|---|---|

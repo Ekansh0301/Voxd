@@ -361,7 +361,7 @@ def build() -> list[Step]:
         Step("server-config", "Model server settings", f"for the {{profile}} profile, in {CONFIG_DIR / 'llama-swap.yaml'}",
              swap_config_done, lambda c: [f"write {CONFIG_DIR / 'llama-swap.yaml'}"],
              swap_config_do),  # fmt: skip
-        Step("key-service", "Push-to-talk key (Right Ctrl)", "a small sandboxed system service that sees only that one key",
+        Step("key-service", "Push-to-talk key (Right Ctrl)", "a small sandboxed system service that reports only that one key",
              pttd_done, lambda c: ["sudo: install the tars-pttd service (read tars/voice/pttd.py first; remove with: sudo systemctl disable --now tars-pttd.socket)"],
              pttd_do, system=True),  # fmt: skip
         Step("extension", "Window extension (GNOME)", "lets TARS list windows and focus one, nothing else",

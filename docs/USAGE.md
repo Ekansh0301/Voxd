@@ -1,6 +1,6 @@
 # Using TARS
 
-Start it with `tars` (or click TARS in the app grid). A Live2D avatar appears at the
+Start it with `tars` (or click TARS in the app grid). A small avatar (the built-in orb, or Live2D if you built it) appears at the
 bottom right, and a TARS icon in the top bar.
 
 ## Talking and typing
@@ -39,7 +39,7 @@ Drag the avatar with the left mouse button.
 | Apps | "Open lecture5.pdf" (Okular), "Open a terminal in Downloads", "Connect to <a saved host> in Termius", "Open Software Updater" |
 | Reminders and tasks | "Remind me to submit the assignment tomorrow at 9" (a desktop alarm; with Super Productivity installed, also a task), "What's my next task?", "Anything overdue?" |
 | Music | "Play Believer", "Play my workout playlist", "Play my jazz playlist", "Pause the music", "Next song" (Audacious; only songs in its playlists) |
-| Web | "Open YouTube", "Play lofi on YouTube", "Open my GitHub notifications", "Open the two sum problem on LeetCode", "QuickRef for git", "What tabs do I have open?" |
+| Web | "Open YouTube", "Play lofi on YouTube", "Open my GitHub notifications", "What tabs do I have open?" |
 | Web AIs | "Ask ChatGPT what the GATE exam is" (personal details are removed before sending; Gemini or Claude if ChatGPT fails). If your Firefox is open normally, TARS offers to restart it with your tabs; if a site shows "verify you are human", complete it yourself and ask again |
 | Forms | "Fill in this form" (from your profile; never submits, never passwords; tells you what it filled and what's left) |
 | Research | "Look up the latest stable Python version", "Research the differences between TCP and UDP and cite sources" (a hidden browser; your Firefox isn't touched) |

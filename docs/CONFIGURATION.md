@@ -27,7 +27,7 @@ voice:
 Files you can write: `tars.yaml` (below), `sites.yaml` (below), `apps.yaml` ([APPS.md](APPS.md)),
 `mcp.json` (more tool servers), `profiles.yaml` and `versions.yaml` (hardware profiles and pinned
 downloads), `profile.yaml` (your details, for forms; [SETUP.md](SETUP.md)), and `packs/*.py`
-([APPS.md](APPS.md)). `tars doctor` shows which of them it found.
+([APPS.md](APPS.md)). `tars doctor` reports the folder, your sites, the packs and your profile file.
 
 ## Settings (`tars.yaml`)
 
@@ -90,7 +90,7 @@ Claude, AI Studio) and blocks nothing.
 
 | Profile | For | Model | Context | Speech recognition |
 |---|---|---|---|---|
-| `nvidia-4gb` | an NVIDIA GPU with about 4 GB (measured) | Qwen3.5-4B + vision | 10,240 | small.en on the GPU |
+| `nvidia-4gb` | an NVIDIA GPU with 3.5 to 6.5 GB (measured on a 4 GB card) | Qwen3.5-4B + vision | 10,240 | small.en on the GPU |
 | `nvidia-8gb` | an NVIDIA GPU with 6.5 GB or more (estimate) | the same, larger context | 16,384 | small.en on the GPU |
 | `vulkan` | AMD or Intel Arc with 3.5 GB or more (estimate) | the same | 10,240 | small.en on the CPU |
 | `cpu` | no usable GPU (estimate) | Qwen3.5-2B, no screen vision | 8,192 | small.en on the CPU |

@@ -14,7 +14,7 @@ under permissive licences that are compatible with it.
 | Package | Used for | Licence |
 |---|---|---|
 | PyQt6 | the avatar window | GPL-3.0-only |
-| PyQt6-WebEngine (optional, `tars[avatar]`) | the Live2D avatar page | GPL-3.0-only |
+| PyQt6-WebEngine (optional, `tars-agent[avatar]`) | the Live2D avatar page | GPL-3.0-only |
 | piper-tts | the fallback voice | GPL-3.0-or-later |
 | phonemizer | text to phonemes for Kokoro | GPL-3.0-or-later |
 | espeakng-loader | loads the eSpeak NG library (GPL-3.0) | GPL-3.0 (the bundled eSpeak NG) |

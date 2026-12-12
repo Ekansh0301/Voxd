@@ -39,7 +39,7 @@ dependencies = [
 avatar = ["PyQt6-WebEngine==6.11.0"]
 bench = ["nvidia-ml-py", "jiwer"]
 # CUDA 12 runtime, cuBLAS and cuDNN for llama.cpp and GPU Whisper, independent of the
-# system's CUDA (tars/cuda.py). setup.sh installs them with --no-deps.
+# system's CUDA (tars/cuda.py). `tars setup` installs them.
 gpu = ["nvidia-cudnn-cu12>=9,<10", "nvidia-cuda-runtime-cu12==12.8.90", "nvidia-cublas-cu12==12.8.4.1"]
 dev = [
     "build>=1.2",

@@ -10,7 +10,7 @@ only when the app is installed, so they cost nothing if you don't have it.
 |---|---|---|---|
 | `audacious` | Audacious | "play Believer", "play my rock playlist", resume; pause/next/previous work with any player | `audtool` (comes with Audacious) |
 | `super_productivity` | Super Productivity | reminders, "what's my next task?", sync | its *local REST API* on (Settings → Misc) |
-| `termius` | Termius | "connect to web1" (a host you saved) | accessibility is switched on by TARS's launcher |
+| `termius` | Termius | "connect to web1" (a host you saved) | TARS starts Termius with accessibility switched on (and `tars setup` turns on GNOME's setting) |
 | `vscode` | VS Code | open a folder or file at a line | `code` on the PATH |
 
 Without any pack, TARS still opens apps and files, opens a terminal in a folder, sets reminders,
