@@ -54,6 +54,12 @@ NEVER = re.compile(
 )
 
 
+QUALIFIED = re.compile(  # somebody else's details, or a different kind of name
+    r"\b(father|mother|parent|guardian|company|organi[sz]ation|user|username|alternate|alternative"
+    r"|emergency|spouse|referee|reference|friend|employer|nominee)s?\b"
+)
+
+
 def _fields_on_page(snapshot: str) -> list[str]:
     names = []
     for line in snapshot.splitlines()[1:]:
@@ -71,7 +77,7 @@ def match_field(label: str, prof: dict[str, str]) -> str | None:
     """'Email ID *' -> 'email', or None if unsure."""
     clean = re.sub(r"[^a-z ]", " ", label.lower()).strip()
     clean = re.sub(r"\s+", " ", clean)
-    if not clean or NEVER.search(label):
+    if not clean or NEVER.search(label) or QUALIFIED.search(clean):
         return None
     best, score, best_len = None, 0.0, 0
     for key, words in SYNONYMS.items():

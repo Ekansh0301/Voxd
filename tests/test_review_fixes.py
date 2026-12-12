@@ -67,3 +67,21 @@ def test_a_two_word_slot_trigger_is_not_learned(tmp_path):
     ]
     sk.learn("open youtube", steps, "Opened.")
     assert sk.match("open youtube and play lofi") is None
+
+
+def test_redaction_leaks_no_digits_and_mangles_nothing():
+    out, _ = redact("ids 1234567 and 12345678, card 4111 1111 1111 1111")
+    assert out == "ids [NUMBER1] and [NUMBER2], card [CARD1]"
+    out, m = redact("mail a@b.in, literal [EMAIL1] stays")
+    assert m["[EMAIL2]"] == "a@b.in" and "[EMAIL1] stays" in out
+    out, _ = redact("Ravi\u00a0Kumar wrote", {"name": "Ravi Kumar"})
+    assert "Ravi" not in out
+
+
+def test_form_labels_about_someone_else_are_not_filled():
+    from tars.tools.forms import match_field
+
+    prof = {"name": "A B", "phone": "1", "email": "e@x.in"}
+    for label in ("Father's name", "Parent phone", "Company name", "Username"):
+        assert match_field(label, prof) is None, label
+    assert match_field("Email ID *", prof) == "email"
