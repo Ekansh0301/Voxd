@@ -94,5 +94,9 @@ def find(query: str, wins: list[Window]) -> Window | None:
         )
         return exact[0]
     names = {w.label.lower(): w for w in wins}
-    close = difflib.get_close_matches(q, list(names), n=1, cutoff=0.5)
+    close = difflib.get_close_matches(q, list(names), n=2, cutoff=0.7)
+    if len(close) == 2:  # two about equally close: a guess could type into the wrong window
+        a, b = (difflib.SequenceMatcher(None, q, c).ratio() for c in close)
+        if a - b < 0.05:
+            return None
     return names[close[0]] if close else None

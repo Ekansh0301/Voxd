@@ -117,3 +117,48 @@ def test_code_blocks_are_not_read_aloud():
     spoken += c.flush()
     text = " ".join(clean_for_speech(x) for x in spoken)
     assert "print" not in text and "done" in text
+
+
+def test_two_equally_close_windows_are_not_guessed():
+    from tars.perception.windows import Window, find
+
+    def win(app):
+        return Window(1, "", app, app, 1, False, False, 0, 0, 100, 100, 0)
+
+    assert find("terminall", [win("terminal-a"), win("terminal-b")]) is None
+
+
+def test_unnamed_button_in_a_chat_window_asks(monkeypatch):
+    from types import SimpleNamespace
+
+    from tars.tools import screen
+
+    monkeypatch.setattr(screen, "_last_window", "Slack: general")
+    icon = SimpleNamespace(name="", role="push button")
+    assert screen._unnamed_send_button(icon)
+    monkeypatch.setattr(screen, "_last_window", "Calculator: Calculator")
+    assert not screen._unnamed_send_button(icon)
+
+
+def test_release_lookup_is_made_once(monkeypatch):
+    from tars.setup import download
+
+    calls = []
+
+    class R:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"assets": [{"name": "a.tgz", "browser_download_url": "u", "size": 1}]}
+
+    class C:
+        def get(self, url, headers=None):
+            calls.append(url)
+            return R()
+
+    monkeypatch.setattr(download, "client", lambda: C())
+    monkeypatch.setattr(download, "_RELEASES", {})
+    download.release_asset("o/r", "v1", "a.tgz")
+    download.release_asset("o/r", "v1", "a.tgz")
+    assert len(calls) == 1

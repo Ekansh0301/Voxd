@@ -66,6 +66,15 @@ def _vscode_do(ctx: Ctx) -> None:
 
 def _purge_do(ctx: Ctx) -> None:
     for folder in (TARS_HOME, CONFIG_DIR):
+        real = folder.resolve()
+        if (
+            real in (Path("/"), Path.home().resolve(), *Path.home().resolve().parents)
+            or "tars" not in real.name.lower()
+        ):
+            ctx.log(
+                f"  not deleting {folder}: it doesn't look like a TARS folder (TARS_HOME / TARS_CONFIG_DIR overridden?)"
+            )
+            continue
         if folder.exists():
             shutil.rmtree(folder)
 

@@ -16,6 +16,21 @@ from tars.perception.atspi import Atspi, Node
 _last: dict[int, Node] = {}
 _labels: dict[str, int] = {}
 _last_window = ""
+CHAT_APPS = ("thunderbird", "evolution", "geary", "slack", "discord", "telegram", "signal",
+             "whatsapp", "teams", "outlook", "mail", "element", "zulip")  # fmt: skip
+BUTTON_ROLES = ("push button", "button", "toggle button", "icon")
+
+
+def _unnamed_send_button(node) -> bool:
+    """An icon-only button (no name to check against the risky words) in a chat or mail window
+    could be Send: ask."""
+    return (
+        not node.name.strip()
+        and node.role in BUTTON_ROLES
+        and any(a in _last_window.lower() for a in CHAT_APPS)
+    )
+
+
 _last_text = ""  # what read_screen last showed, to report what an action changed
 
 
@@ -153,7 +168,7 @@ async def click(ctx: Context, name: str | None = None, element_id: int | None = 
 
 async def _click(ctx: Context, name: str | None, element_id: int | None, observe: bool) -> str:
     element_id, node = _node(element_id, name)
-    if node.risky:  # Send / Submit / Delete / Pay ... always asks
+    if node.risky or _unnamed_send_button(node):  # Send / Submit / Delete / Pay ... always asks
         await ctx.require(Tier.T3, f'click "{node.name}" in {_last_window}')
     ctx.actions.append(f"click [{element_id}] {node.role} {node.name!r}")
     if not ctx.desktop:

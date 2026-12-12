@@ -95,8 +95,10 @@ class Atspi:
         return self
 
     async def __aexit__(self, *exc):
-        await self._bus_cm.__aexit__(*exc)
-        await self._session.__aexit__(*exc)
+        try:
+            await self._bus_cm.__aexit__(*exc)
+        finally:  # the second connection is closed even when closing the first fails
+            await self._session.__aexit__(*exc)
 
     async def _call(self, ref, iface, method, sig=None, body=(), timeout=2.0):
         msg = new_method_call(DBusAddress(ref[1], ref[0], iface), method, sig, body)

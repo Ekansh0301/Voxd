@@ -92,12 +92,12 @@ class Keyboard:
         _ensure_desktop_file()
         self._router_cm = open_dbus_router(bus="SESSION")
         self.router = await self._router_cm.__aenter__()
-        reply = await self.router.send_and_get_reply(
-            new_method_call(REGISTRY, "Register", "sa{sv}", (APP_ID, {}))
-        )
-        if reply.header.message_type.name == "error":
-            raise InputError(f"couldn't register TARS with the portal: {reply.body}")
         try:
+            reply = await self.router.send_and_get_reply(
+                new_method_call(REGISTRY, "Register", "sa{sv}", (APP_ID, {}))
+            )
+            if reply.header.message_type.name == "error":
+                raise InputError(f"couldn't register TARS with the portal: {reply.body}")
             await self._start()
         except BaseException:
             await self.__aexit__(None, None, None)

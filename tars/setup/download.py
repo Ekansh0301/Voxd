@@ -86,14 +86,29 @@ def fetch(url: str, dest: Path, expected_sha256: str = "", progress: Progress | 
     return dest
 
 
+_RELEASES: dict[tuple[str, str], list[dict[str, Any]]] = {}
+
+
 def release_asset(
     repo: str, tag: str, pattern: str, http: httpx.Client | None = None
 ) -> dict[str, Any]:
     """{name, url, size, sha256} of the release file whose name is `pattern` (an exact name or a
     regex) in GitHub release `tag` of `repo`."""
-    r = (http or client()).get(f"https://api.github.com/repos/{repo}/releases/tags/{tag}")
-    r.raise_for_status()
-    for a in r.json().get("assets", []):
+    assets = _RELEASES.get((repo, tag)) if http is None else None
+    if assets is None:  # one lookup per release per run: plan and do share it (60 requests an hour)
+        headers = (
+            {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"}
+            if os.environ.get("GITHUB_TOKEN")
+            else {}
+        )
+        r = (http or client()).get(
+            f"https://api.github.com/repos/{repo}/releases/tags/{tag}", headers=headers
+        )
+        r.raise_for_status()
+        assets = r.json().get("assets", [])
+        if http is None:
+            _RELEASES[(repo, tag)] = assets
+    for a in assets:
         if a["name"] == pattern or re.fullmatch(pattern, a["name"]):
             digest = str(a.get("digest") or "")
             return {"name": a["name"], "url": a["browser_download_url"], "size": int(a.get("size", 0)),
