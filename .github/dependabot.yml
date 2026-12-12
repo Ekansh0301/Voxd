@@ -14,3 +14,6 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # the CUDA libraries are pinned together (pyproject.toml and tars/data/versions.yaml) and only
+      # moved by hand, after trying them on the reference GPU
+      - dependency-name: "nvidia-*"
