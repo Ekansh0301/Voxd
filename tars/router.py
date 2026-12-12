@@ -59,17 +59,23 @@ def _media(text: str) -> Route | None:
 
 def _open(text: str, sites: SiteRegistry) -> Route | None:
     m = re.fullmatch(
-        rf"{POLITE}(?:open|launch|start|go to|bring up)(?: up)? (?:the )?(.+?)(?: app| website| site)?{TAIL}",
+        rf"{POLITE}(?P<verb>open|launch|start|go to|bring up)(?: up)? (?:the )?(.+?)(?: app| website| site)?{TAIL}",
         text,
     )
-    if not m or re.search(r"\b(and|then|search|play|with|in|to)\b", m.group(1)):
+    if not m or re.search(r"\b(and|then|search|play|with|in|to)\b", m.group(2)):
         return None
-    target = m.group(1).strip()
+    target = m.group(2).strip()
     site = sites.resolve(target)
     if site is not None:
         if site.access == "blocked":
             return None  # let the agent explain the refusal
         return Route("open_url", {"url": site.url}, f"Opening {site.key.capitalize()}.")
+    if m["verb"] in ("start", "go to"):
+        return None  # "start working", "go to sleep": only a known site is worth a shortcut
+    if re.match(r"(a|an|my|new|the)\b", target) or re.search(
+        r"\b(folder|tab|window|file|files|downloads|music|timer)\b", target
+    ):
+        return None  # not an app name: let the model decide
     if len(target.split()) <= 3:
         return Route("open_app", {"name": target}, f"Opening {target}.")
     return None

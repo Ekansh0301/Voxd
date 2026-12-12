@@ -43,3 +43,15 @@ def test_non_dict_tool_arguments_do_not_crash():
     for bad in (None, [], "text", 5):
         out = asyncio.run(reg.call(None, "hello", bad))  # type: ignore[arg-type]
         assert out.startswith("error")
+
+
+def test_generic_phrases_are_not_app_names():
+    reg = SiteRegistry()
+    for phrase in ("start working", "go to sleep", "start the music", "open a new tab",
+                   "open my downloads folder"):  # fmt: skip
+        assert router.match(phrase, reg) is None, phrase
+    assert router.match("open firefox", reg).tool == "open_app"  # type: ignore[union-attr]
+
+
+def test_polite_generic_phrases_too():
+    assert router.match("tars, please start working", SiteRegistry()) is None

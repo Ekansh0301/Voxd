@@ -63,22 +63,28 @@ class MCPServer:
 
     async def _read(self):
         assert self.proc and self.proc.stdout
-        while line := await self.proc.stdout.readline():
-            try:
-                msg = json.loads(line)
-            except json.JSONDecodeError:
-                log.debug(f"{self.name}: non-JSON line {line[:120]!r}")
-                continue
-            if "id" in msg and ("result" in msg or "error" in msg):
-                fut = self._pending.pop(msg["id"], None)
-                if fut and not fut.done():
-                    fut.set_result(msg)
-            elif "id" in msg and "method" in msg:  # server -> client request
-                await self._send({"jsonrpc": "2.0", "id": msg["id"],
-                                  "error": {"code": -32601, "message": "not supported by TARS"}})  # fmt: skip
-        for fut in self._pending.values():  # server exited
-            if not fut.done():
-                fut.set_exception(MCPError(f"{self.name} exited"))
+        try:
+            while line := await self.proc.stdout.readline():
+                try:
+                    msg = json.loads(line)
+                except json.JSONDecodeError:
+                    log.debug(f"{self.name}: non-JSON line {line[:120]!r}")
+                    continue
+                if not isinstance(msg, dict):
+                    continue
+                if "id" in msg and ("result" in msg or "error" in msg):
+                    fut = self._pending.pop(msg["id"], None)
+                    if fut and not fut.done():
+                        fut.set_result(msg)
+                elif "id" in msg and "method" in msg:  # server -> client request
+                    await self._send({"jsonrpc": "2.0", "id": msg["id"],
+                                      "error": {"code": -32601, "message": "not supported by TARS"}})  # fmt: skip
+        except Exception as e:  # a bad line or a closed pipe must not leave callers waiting
+            log.warning(f"{self.name}: reader stopped ({type(e).__name__}: {e})")
+        finally:  # however it ended, nobody waits out their timeout
+            for fut in list(self._pending.values()):
+                if not fut.done():
+                    fut.set_exception(MCPError(f"{self.name} exited"))
 
     async def request(self, method: str, params: dict | None = None, timeout: float = 120) -> dict:
         rid = next(self._ids)
