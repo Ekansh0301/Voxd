@@ -76,6 +76,10 @@ def _answer_after(question: str, page: str) -> str:
 async def _ask_on(ctx: Context, key: str, url: str, question: str) -> str:
     await desktop.open_url(ctx, url)
     await _wait_for_chat_box(key)
+    if browser.short(await browser._current_url()) != browser.short(url):
+        raise ConnectionError(
+            f"the selected tab isn't {key}; not typing the question anywhere else"
+        )
     await browser.web_read(ctx)  # finds the chat box (also the ones snapshots miss)
     box = next((f for f in browser._fields if not any(w in f.lower() for w in SKIP_FIELDS)), None)
     if box:

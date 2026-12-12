@@ -21,6 +21,7 @@ Restart uses), for when TARS reopens Firefox after it was closed for TARS's sake
 
 import configparser
 import json
+import os
 import re
 import subprocess
 import sys
@@ -95,8 +96,15 @@ def fix(profile: Path, rec: dict, check: bool) -> None:
         return
     backup = profile / f"prefs.js.before-tars-fix-{time.strftime('%Y%m%d-%H%M%S')}"
     backup.write_text(prefs_js.read_text())
-    prefs_js.write_text("\n".join(keep + [OPT_OUT]) + "\n")
+    _write(prefs_js, "\n".join(keep + [OPT_OUT]) + "\n")
     print(f"  fixed; the old file is kept as {backup.name}")
+
+
+def _write(path: Path, text: str) -> None:
+    """Replace the file in one step, so a crash can't leave half a prefs.js."""
+    tmp = path.with_name(path.name + ".tars-tmp")
+    tmp.write_text(text)
+    os.replace(tmp, path)
 
 
 def main() -> None:
@@ -112,7 +120,9 @@ def main() -> None:
         if "--restore-session" in sys.argv and not check:
             prefs_js = profile / "prefs.js"
             lines = [ln for ln in prefs_js.read_text().splitlines() if RESUME not in ln]
-            prefs_js.write_text("\n".join([*lines, f'user_pref("{RESUME}", true);']) + "\n")
+            backup = profile / f"prefs.js.before-tars-restore-{time.strftime('%Y%m%d-%H%M%S')}"
+            backup.write_text(prefs_js.read_text())
+            _write(prefs_js, "\n".join([*lines, f'user_pref("{RESUME}", true);']) + "\n")
 
 
 if __name__ == "__main__":
