@@ -81,6 +81,8 @@ def index(home: Path, folders: list[Path], db_path: Path | None = None) -> tuple
                     continue
                 try:
                     check_read(p, home)
+                    if not p.resolve().is_relative_to(home.resolve()):
+                        continue  # a link out of the home folder (to /etc/shadow, say)
                     st = p.stat()
                 except (Denied, OSError):
                     continue
@@ -105,6 +107,18 @@ def index(home: Path, folders: list[Path], db_path: Path | None = None) -> tuple
                     "insert or replace into files(path, mtime) values (?, ?)", (str(p), st.st_mtime)
                 )
                 done += 1
+    for (path,) in db.execute(
+        "select path from files"
+    ).fetchall():  # forget what is gone or now off limits
+        p = Path(path)
+        try:
+            check_read(p, home)
+            keep = p.exists() and p.resolve().is_relative_to(home.resolve())
+        except (Denied, OSError):
+            keep = False
+        if not keep:
+            db.execute("delete from passages where path = ?", (path,))
+            db.execute("delete from files where path = ?", (path,))
     db.commit()
     return done, same
 

@@ -28,3 +28,24 @@ def test_plain_speech_text():
         _plain("- **Speed**: UDP is faster — TCP is `reliable`")
         == "Speed: UDP is faster, TCP is reliable"
     )
+
+
+def test_index_forgets_deleted_files_and_skips_links_out_of_home(tmp_path):
+    import os
+
+    from tars.tools import documents
+
+    home = tmp_path / "home"
+    docs = home / "Documents"
+    docs.mkdir(parents=True)
+    outside = tmp_path / "outside.txt"
+    outside.write_text("topsecret words here")
+    os.symlink(outside, docs / "link.txt")
+    (docs / "a.txt").write_text("hello indexed words")
+    db = tmp_path / "idx.db"
+    documents.index(home, [docs], db)
+    assert documents.search("topsecret", db_path=db) == []
+    assert documents.search("indexed", db_path=db)
+    (docs / "a.txt").unlink()
+    documents.index(home, [docs], db)
+    assert documents.search("indexed", db_path=db) == []
