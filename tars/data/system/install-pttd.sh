@@ -17,10 +17,9 @@ if [[ $EUID -ne 0 ]]; then echo "run with sudo"; exit 1; fi
 PKG="${TARS_PKG:-}"
 SYS="${TARS_SYS:-${PKG:+$PKG/data/system}}"
 PTTD="${TARS_PTTD:-${PKG:+$PKG/voice/pttd.py}}"
-USER_NAME="${SUDO_USER:?run via sudo from your own account}"
 UNITS=/etc/systemd/system
 
-if [[ "${1:-}" == "--uninstall" ]]; then
+if [[ "${1:-}" == "--uninstall" ]]; then  # needs no user name: the package removal runs it too
     systemctl disable --now tars-pttd.socket tars-pttd.service 2>/dev/null || true
     rm -f "$UNITS/tars-pttd.socket" "$UNITS/tars-pttd.service" /usr/local/lib/tars/tars-pttd.py
     rmdir /usr/local/lib/tars 2>/dev/null || true
@@ -28,6 +27,7 @@ if [[ "${1:-}" == "--uninstall" ]]; then
     echo "tars-pttd removed"
     exit 0
 fi
+USER_NAME="${SUDO_USER:?run via sudo from your own account}"
 
 [[ -n "$SYS" && -n "$PTTD" ]] || { echo "set TARS_PKG (or TARS_SYS and TARS_PTTD)"; exit 1; }
 TRIGGER="${1:-KEY_RIGHTCTRL}"

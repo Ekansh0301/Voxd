@@ -61,6 +61,16 @@ exit 0
 """
 
 
+PRERM = """#!/bin/sh
+set -e
+# take the push-to-talk service back out with the package (`tars setup` is what installed it)
+case "$1" in
+    remove | purge) /usr/share/tars/system/install-pttd.sh --uninstall || true ;;
+esac
+exit 0
+"""
+
+
 def put(src: Path | str, dest: Path, mode: int = 0o644) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     if isinstance(src, Path):
@@ -75,6 +85,7 @@ def stage(root: Path, version: str) -> None:
     share = root / "usr/share"
     put(control(version), root / "DEBIAN/control")
     put(POSTINST, root / "DEBIAN/postinst", 0o755)
+    put(PRERM, root / "DEBIAN/prerm", 0o755)
     system = share / "tars/system"
     put(data / "system/install-pttd.sh", system / "install-pttd.sh", 0o755)
     for unit in ("tars-pttd.service.in", "tars-pttd.socket.in"):
