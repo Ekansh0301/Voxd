@@ -197,7 +197,10 @@ def generalize(request: str, steps: list[dict]) -> tuple[list[str], list[dict]] 
                 return None  # more of the request is mixed in than the slot covers
             args[key] = value[:at] + "{" + name + "}" + value[at + len(said) :]
         out_steps.append({"tool": step["tool"], "args": args})
-    return [t for t in template if t != ""], out_steps
+    trigger = [t for t in template if t != ""]
+    if len(trigger) < 3 and any(t.startswith("{") for t in trigger):
+        return None  # "open {url}" would swallow every "open ..." request, however long
+    return trigger, out_steps
 
 
 class Skills:

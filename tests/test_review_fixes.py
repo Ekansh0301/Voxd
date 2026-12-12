@@ -55,3 +55,15 @@ def test_generic_phrases_are_not_app_names():
 
 def test_polite_generic_phrases_too():
     assert router.match("tars, please start working", SiteRegistry()) is None
+
+
+def test_a_two_word_slot_trigger_is_not_learned(tmp_path):
+    from tars.skills.store import Skills
+
+    sk = Skills(tmp_path / "s.db")
+    steps = [
+        {"tool": "open_url", "args": {"url": "https://youtube.com"}, "result": "opened"},
+        {"tool": "web_read", "args": {}, "result": "page"},
+    ]
+    sk.learn("open youtube", steps, "Opened.")
+    assert sk.match("open youtube and play lofi") is None
