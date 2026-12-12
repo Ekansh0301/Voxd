@@ -4,6 +4,7 @@ llama-swap gives TARS one OpenAI-style endpoint and starts llama.cpp's server fo
 model. Written to ~/.config/tars/llama-swap.yaml by `tars setup`; never overwritten once it exists.
 """
 
+import shlex
 from pathlib import Path
 from typing import Any
 
@@ -16,11 +17,12 @@ def render(profile: dict[str, Any], cuda_libs: list[str] | None = None, bin_dir:
     llm = profile["llm"]
     args = [
         "${bin} --host 127.0.0.1 --port ${PORT}",
-        f"-m {models.llm_path(profile)}",
+        f"-m {shlex.quote(str(models.llm_path(profile)))}",
     ]
     if projector := models.mmproj_path(profile):
         args.append(
-            f"--mmproj {projector}" + ("" if llm.get("mmproj_on_gpu") else " --no-mmproj-offload")
+            f"--mmproj {shlex.quote(str(projector))}"
+            + ("" if llm.get("mmproj_on_gpu") else " --no-mmproj-offload")
         )
         args.append("--image-max-tokens 256")
     args.append(

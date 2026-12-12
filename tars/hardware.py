@@ -52,11 +52,19 @@ def _nvidia() -> tuple[str, int, str] | None:
     code, out = _run_full(
         ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"]
     )
-    if code == 0 and out.strip():
-        name, _, mem = out.splitlines()[0].rpartition(",")
-        return name.strip(), int(float(mem)), ""
-    if code not in (0, 127):  # nvidia-smi exists but failed: say why, and find the card by lspci
-        why = next((ln.strip() for ln in out.splitlines() if ln.strip()), "nvidia-smi failed")
+    if code == 0:
+        for line in out.splitlines():  # a warning line before the data must not break parsing
+            m = re.fullmatch(r"\s*(.+?),\s*(\d+(?:\.\d+)?)\s*", line)
+            if m:
+                return m.group(1).strip(), int(float(m.group(2))), ""
+    if (
+        code != 0 or out.strip()
+    ):  # nvidia-smi is missing or failed: say why, and find the card by lspci
+        why = (
+            "nvidia-smi isn't installed (no NVIDIA driver)"
+            if code == 127
+            else next((ln.strip() for ln in out.splitlines() if ln.strip()), "nvidia-smi failed")
+        )
         for line in _run(["lspci"]).splitlines():
             if re.search(r"VGA|3D", line) and "nvidia" in line.lower():
                 return line.split(": ", 1)[-1], 0, why

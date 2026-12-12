@@ -273,3 +273,23 @@ def test_missing_apt_names_the_packages_for_missing_programs(monkeypatch):
     )
     monkeypatch.setattr(steps, "_have", lambda cmd: True)
     assert steps.missing_apt() == ["bubblewrap", "nodejs", "npm"]
+
+
+def test_server_and_config_follow_the_profile(ctx, tmp_path):
+    bin_dir, cfg = tmp_path / "bin", tmp_path / "config"
+    bin_dir.mkdir()
+    cfg.mkdir()
+    (bin_dir / "llama-server").write_text("x")
+    assert steps.server_done(ctx)  # built by hand, no marker: left alone
+    (bin_dir / "llama-server.backend").write_text("cuda\n")
+    assert not steps.server_done(ctx)  # a CUDA server on a machine now set up as cpu
+    (bin_dir / "llama-server.backend").write_text("cpu\n")
+    assert steps.server_done(ctx)
+
+    conf = cfg / "llama-swap.yaml"
+    conf.write_text("models: {}\n")
+    assert steps.swap_config_done(ctx)  # the user's own file
+    conf.write_text("# profile: nvidia-4gb\nmodels: {}\n")
+    assert not steps.swap_config_done(ctx)
+    steps.swap_config_do(ctx)
+    assert steps.swap_config_done(ctx) and (cfg / "llama-swap.yaml.bak").exists()

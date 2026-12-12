@@ -137,6 +137,16 @@ def server_do(ctx: Ctx) -> None:
     link = BIN_DIR / "llama-server"
     link.unlink(missing_ok=True)
     link.symlink_to(exe)
+    (BIN_DIR / "llama-server.backend").write_text(ctx.profile["backend"] + "\n")
+
+
+def server_done(ctx: Ctx) -> bool:
+    """Installed, and for this profile's backend. No marker (a server built by hand, like the
+    GTX 16xx build) counts as done: it is never replaced behind the user's back."""
+    if not (BIN_DIR / "llama-server").exists():
+        return False
+    marker = BIN_DIR / "llama-server.backend"
+    return not marker.exists() or marker.read_text().strip() == ctx.profile["backend"]
 
 
 def swap_do(ctx: Ctx) -> None:
@@ -162,7 +172,7 @@ def model_files(ctx: Ctx) -> list[tuple[str, Path]]:
     for name, url in models.tts_files().items():
         wanted.append((url, models.MODELS_DIR / "tts" / name))
     stt = models.stt_dir(p)
-    if not (stt / "model.bin").exists():
+    if any(not (stt / f).exists() for f in ("model.bin", "tokenizer.json", "config.json")):
         for f in download.hf_files(models.stt_repo(p)):
             wanted.append((models.hf_url(models.stt_repo(p), f), stt / f))
     return [(u, d) for u, d in wanted if not d.exists()]
@@ -180,7 +190,23 @@ def swap_config_do(ctx: Ctx) -> None:
     libs = [str(d) for d in cuda.LIB_DIRS[:1] + cuda.LIB_DIRS[1:2] if d.exists()]
     path = CONFIG_DIR / "llama-swap.yaml"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(swapconfig.render(ctx.profile, libs))
+    if path.exists():  # written for another profile: keep the old file beside the new one
+        path.with_name(path.name + ".bak").write_text(path.read_text())
+    path.write_text(f"{PROFILE_MARK}{ctx.profile_name}\n" + swapconfig.render(ctx.profile, libs))
+
+
+PROFILE_MARK = "# profile: "
+
+
+def swap_config_done(ctx: Ctx) -> bool:
+    """Written, and for this profile. A file without the mark (the user's own) is left alone."""
+    path = CONFIG_DIR / "llama-swap.yaml"
+    if not path.exists():
+        return False
+    first = path.read_text().split("\n", 1)[0]
+    return (
+        not first.startswith(PROFILE_MARK) or first[len(PROFILE_MARK) :].strip() == ctx.profile_name
+    )
 
 
 # ── desktop integration ─────────────────────────────────────────────────────
@@ -321,7 +347,7 @@ def build() -> list[Step]:
         Step("gpu-libs", "CUDA libraries", "GPU speech recognition and the model server (kept inside TARS's Python environment)",
              cuda_done, lambda c: ["pip install " + " ".join(download.versions()["cuda_wheels"])], cuda_do, applies=_gpu),
         Step("server", "Language-model server (llama.cpp)", "runs the model that thinks",
-             lambda c: (BIN_DIR / "llama-server").exists(),
+             server_done,
              lambda c: [f"download {(a := _llama_asset(c))['name']} ({download.human(a['size'])}) from github.com/{download.versions()['llama_cpp']['repo']}",
                         f"unpack into {TARS_HOME / 'opt'}"], server_do),  # fmt: skip
         Step("swap", "Model switcher (llama-swap)", "one local address for the model server",
@@ -333,7 +359,7 @@ def build() -> list[Step]:
              lambda c: [f"download {u.rsplit('/', 1)[-1]} ({download.human(download.size_of(u))})" for u, _ in model_files(c)],
              models_do),  # fmt: skip
         Step("server-config", "Model server settings", f"for the {{profile}} profile, in {CONFIG_DIR / 'llama-swap.yaml'}",
-             lambda c: (CONFIG_DIR / "llama-swap.yaml").exists(), lambda c: [f"write {CONFIG_DIR / 'llama-swap.yaml'}"],
+             swap_config_done, lambda c: [f"write {CONFIG_DIR / 'llama-swap.yaml'}"],
              swap_config_do),  # fmt: skip
         Step("key-service", "Push-to-talk key (Right Ctrl)", "a small sandboxed system service that sees only that one key",
              pttd_done, lambda c: ["sudo: install the tars-pttd service (read tars/voice/pttd.py first; remove with: sudo systemctl disable --now tars-pttd.socket)"],
