@@ -25,8 +25,11 @@ def user_file(home, name):
 
 def test_block_a_site_and_it_is_blocked_everywhere(home, capsys):
     assert run("sites", "block", "https://intranet.example.org/portal") == 0
-    entry = user_file(home, "sites.yaml")["sites"]["example"]
+    entry = user_file(home, "sites.yaml")["sites"]["intranet-example-org"]
     assert entry["access"] == "blocked" and entry["match"] == ["intranet.example.org"]
+    run("sites", "block", "mail.example.org")  # a second host of the same domain keeps the first
+    assert not SiteRegistry().check("https://intranet.example.org/", "read").allowed
+    assert not SiteRegistry().check("https://mail.example.org/", "read").allowed
     reg = SiteRegistry()
     assert not reg.check("https://intranet.example.org/x", "open").allowed
     assert "Blocked intranet.example.org" in capsys.readouterr().out

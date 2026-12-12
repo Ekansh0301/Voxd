@@ -134,10 +134,12 @@ def cmd_sites(args: argparse.Namespace) -> int:
         sys.exit(f"tars sites {args.action} NAME_OR_ADDRESS")
     if args.action in ("add", "block"):
         host = _host(name)
-        key = args.as_name or (host.split(".")[-2] if "." in host else host)
+        key = args.as_name or host.removeprefix("www.").replace(
+            ".", "-"
+        )  # whole host: ims.x.edu != courses.x.edu
         access = "blocked" if args.action == "block" else args.access
         entry = {"url": name if "://" in name else f"https://{host}/", "match": [host],
-                 "aliases": args.alias or [key], "access": access}  # fmt: skip
+                 "aliases": args.alias or [host.removeprefix("www.").split(".")[0]], "access": access}  # fmt: skip
         path = update("sites.yaml", lambda d: d.setdefault("sites", {}).__setitem__(key, entry))
         _out(
             f"{'Blocked' if access == 'blocked' else 'Added'} {host} as {key!r} ({access}) in {path}"
